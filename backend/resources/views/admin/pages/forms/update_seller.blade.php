@@ -44,7 +44,7 @@
             <input type="hidden" name="edit_national_identity_card"
                 value="{{ isset($store_data[0]->seller->national_identity_card) && !empty($store_data[0]->seller->national_identity_card) ? $store_data[0]->seller->national_identity_card : '' }}">
 
-            <textarea cols="20" rows="20" id="cat_data" name="commission_data" class="image-upload-btn"></textarea>
+            <textarea cols="20" rows="20" id="cat_data" name="commission_data" class="d-none image-upload-btn"></textarea>
             <div class="col-md-12">
                 <div class="row">
                     <div class="col-md-6">

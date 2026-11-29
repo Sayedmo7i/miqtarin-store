@@ -757,4 +757,7 @@ return array (
   'security_service_desc' => 'معاملات مشفرة ومحمية بالكامل',
   'return_service_title' => 'استرجاع حتى 30 يوماً',
   'return_service_desc' => 'سياسة إرجاع مرنة وخالية من التعقيد',
+  'cancelable_till_received' => 'عند استلام الطلب',
+  'cancelable_till_processed' => 'قبل تجهيز الطلب',
+  'cancelable_till_shipped' => 'قبل شحن الطلب',
 );

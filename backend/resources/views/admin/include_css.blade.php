@@ -26,10 +26,11 @@
         href="{{ !empty($system_settings['favicon']) ? app(MediaService::class)->getMediaImageUrl($system_settings['favicon']) : asset('assets/brand/icon.svg') }}">
     <title>@yield('title') | {{ $system_settings['app_name'] ?? 'MUQTARIN Store' }}</title>
 
-    <!-- MUQTARIN Brand Fonts: Tajawal (Arabic) + Inter (English) -->
+    <!-- MUQTARIN Brand Fonts: Tajawal (Arabic) + Inter (English) — non-blocking load -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 
     <!-- filepond Css -->
     <link rel="stylesheet" href="{{ asset('frontend/elegant/css/intlTelInput.css') }}" />

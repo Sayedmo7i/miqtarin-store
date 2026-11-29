@@ -51,4 +51,7 @@ return array (
   'security_service_desc' => 'Trusted & encrypted payment methods',
   'return_service_title' => '30-Day Returns',
   'return_service_desc' => 'Flexible returns within 30 days',
+  'cancelable_till_received' => 'Until Order Received',
+  'cancelable_till_processed' => 'Before Processing',
+  'cancelable_till_shipped' => 'Before Shipping',
 );

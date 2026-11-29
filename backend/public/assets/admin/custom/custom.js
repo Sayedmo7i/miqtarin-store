@@ -10443,7 +10443,7 @@ $(function () {
             var $box = $('<div class="mq-table-load-error" role="alert"></div>');
             $box.append('<i class="bx bx-error-circle"></i>');
             $box.append($("<span></span>").text(errorMsg));
-            var $btn = $('<button type="button" class="btn btn-sm btn-outline-primary"></button>').text(retryLabel);
+            var $btn = $('<button type="button" class="btn btn-sm btn-outline-primary mq-table-retry-btn"></button>').text(retryLabel);
             $btn.on("click", function () {
                 $container.find(".mq-table-load-error").remove();
                 $container.addClass("mq-table-loading");

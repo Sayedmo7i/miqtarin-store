@@ -242,7 +242,7 @@ function product_zoom() {
             gallery: "gallery",
             cursor: "pointer",
             galleryActiveClass: "active",
-            imageCrossfade: true,
+            imageCrossfade: false,
             borderSize: 2,
             loadingIcon: false,
         });
@@ -253,7 +253,7 @@ function product_zoom() {
             cursor: "pointer",
             zoomType: "inner",
             galleryActiveClass: "active",
-            imageCrossfade: true,
+            imageCrossfade: false,
             borderSize: 2,
             loadingIcon: false,
         });
@@ -265,11 +265,20 @@ function product_zoom() {
             if (nextZoom && $("#zoompro-lightbox-link").length) {
                 $("#zoompro-lightbox-link").attr("href", nextZoom);
             }
+            $("#zoompro, .zoompro, .zoompro_style_2").stop(true, true).css({
+                opacity: 1,
+                visibility: "visible",
+            }).show();
         });
     $(document)
         .off("click.mqLightboxZoom", ".zoomContainer")
         .on("click.mqLightboxZoom", ".zoomContainer", function (e) {
             e.preventDefault();
+            $(".zoomWindow, .zoomLens").hide();
+            $("#zoompro, .zoompro, .zoompro_style_2").stop(true, true).css({
+                opacity: 1,
+                visibility: "visible",
+            }).show();
             var $link = $("#zoompro-lightbox-link");
             if ($link.length) {
                 var activeZoom = $("#zoompro").attr("data-zoom-image") || $("#zoompro").attr("src");
@@ -2982,7 +2991,11 @@ document.addEventListener("livewire:navigated", () => {
     });
 
     $(".chat-btn-popup").on("click", function () {
-        $("#chat-iframe").toggleClass("chat-iframe-show");
+        const $iframe = $("#chat-iframe");
+        if ($iframe.length && !$iframe.attr("src") && $iframe.data("src")) {
+            $iframe.attr("src", $iframe.data("src"));
+        }
+        $iframe.toggleClass("chat-iframe-show");
     });
 
     $(function () {

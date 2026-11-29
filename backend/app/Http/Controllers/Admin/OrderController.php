@@ -761,43 +761,43 @@ class OrderController extends Controller
         $limit = max(1, min(200, (int) $request->input('limit', 10)));
         $requestedSort = (string) $request->input('sort', 'id');
         $sortMap = [
-            'id' => 'id',
-            'order_id' => 'order_id',
-            'order_item_id' => 'order_item_id',
-            'courier_agency' => 'courier_agency',
-            'tracking_id' => 'tracking_id',
-            'date' => 'created_at',
-            'created_at' => 'created_at',
+            'id' => 'order_trackings.id',
+            'order_id' => 'order_trackings.order_id',
+            'order_item_id' => 'order_trackings.order_item_id',
+            'courier_agency' => 'order_trackings.courier_agency',
+            'tracking_id' => 'order_trackings.tracking_id',
+            'date' => 'order_trackings.created_at',
+            'created_at' => 'order_trackings.created_at',
         ];
-        $sort = $sortMap[$requestedSort] ?? 'id';
+        $sort = $sortMap[$requestedSort] ?? 'order_trackings.id';
         $order = strtoupper((string) $request->input('order', 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
         $order_id = $request->input('order_id');
 
-        // Base query
+        // Base query using explicit join for fast lookup
         $query = OrderTracking::query()
-            ->whereHas('orderItem', function ($q) use ($store_id) {
-                $q->where('store_id', $store_id);
-            });
+            ->join('order_items', 'order_items.id', '=', 'order_trackings.order_item_id')
+            ->where('order_items.store_id', $store_id)
+            ->select('order_trackings.*');
 
         // Search filter
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('id', 'LIKE', "%{$search}%")
-                    ->orWhere('order_id', 'LIKE', "%{$search}%")
-                    ->orWhere('tracking_id', 'LIKE', "%{$search}%")
-                    ->orWhere('courier_agency', 'LIKE', "%{$search}%")
-                    ->orWhere('order_item_id', 'LIKE', "%{$search}%")
-                    ->orWhere('url', 'LIKE', "%{$search}%");
+                $q->where('order_trackings.id', 'LIKE', "%{$search}%")
+                    ->orWhere('order_trackings.order_id', 'LIKE', "%{$search}%")
+                    ->orWhere('order_trackings.tracking_id', 'LIKE', "%{$search}%")
+                    ->orWhere('order_trackings.courier_agency', 'LIKE', "%{$search}%")
+                    ->orWhere('order_trackings.order_item_id', 'LIKE', "%{$search}%")
+                    ->orWhere('order_trackings.url', 'LIKE', "%{$search}%");
             });
         }
 
         // Filter by order_id if provided
         if ($order_id) {
-            $query->where('order_id', $order_id);
+            $query->where('order_trackings.order_id', $order_id);
         }
 
         // Count total
-        $total = $query->count();
+        $total = (clone $query)->count('order_trackings.id');
 
         // Fetch paginated records
         $records = $query->orderBy($sort, $order)

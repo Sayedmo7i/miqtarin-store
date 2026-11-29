@@ -506,7 +506,10 @@ class ComboProductService
                 $product[$i]->seller_profile = outputEscaping(asset($product[$i]->seller_profile));
                 $product[$i]->seller_name = outputEscaping($product[$i]->seller_name);
 
-                $product[$i]->description = ($product[$i]->description);
+                $product[$i]->description = resolveLocalizedHtml($product[$i]->description ?? '', $language_code);
+                if (!empty($product[$i]->warranty_period)) {
+                    $product[$i]->warranty_period = localizeWarrantyPeriod($product[$i]->warranty_period, $language_code);
+                }
                 // Fetch pickup location model if ID exists
                 // Fetch pickup location model if ID exists
                 if (isset($product[$i]->pickup_location) && !empty($product[$i]->pickup_location)) {

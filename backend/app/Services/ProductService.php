@@ -483,11 +483,14 @@ class ProductService
                 $product['seller_no_of_ratings'] = $product['sellerStoreData']['no_of_ratings'] ?? 0;
                 $product['seller_name'] = outputEscaping($product['sellerStoreData']['user']['username'] ?? '');
                 $product['short_description'] = app(TranslationService::class)->getDynamicTranslation(Product::class, 'short_description', $product['id'], $language_code);
-                $product['description'] = outputEscaping($product['description'] ?? '');
+                $product['description'] = outputEscaping(resolveLocalizedHtml($product['description'] ?? '', $language_code));
 
                 $product['product_details'] = $product['product_details'];
                 //dd($product['product_details']);
-                $product['extra_description'] = outputEscaping($product['extra_description']);
+                $product['extra_description'] = outputEscaping(resolveLocalizedHtml($product['extra_description'] ?? '', $language_code));
+                if (!empty($product['warranty_period'])) {
+                    $product['warranty_period'] = localizeWarrantyPeriod($product['warranty_period'], $language_code);
+                }
 
                 // Fetch pickup location model if ID exists
                 if (!empty($product['pickup_location'])) {
@@ -808,15 +811,10 @@ class ProductService
                 }
 
 
-                $tags_to_strip = array("table", "<th>", "<td>");
-                $replace_with = array("", "h3", "p");
-                $n = 0;
-
-                foreach ($tags_to_strip as $tag) {
-                    $product['description'] = !empty($product['description']) ? outputEscaping(str_replace('\r\n', '&#13;&#10;', (string) $product['description'])) : "";
-                    $product['extra_description'] = !empty($product['extra_description']) && $product['extra_description'] != null ? outputEscaping(str_replace('\r\n', '&#13;&#10;', (string) $product['extra_description'])) : "";
-                    $n++;
-                }
+                $descResolved = resolveLocalizedHtml($product['description'] ?? '', $language_code);
+                $extraDescResolved = resolveLocalizedHtml($product['extra_description'] ?? '', $language_code);
+                $product['description'] = !empty($descResolved) ? outputEscaping(str_replace('\r\n', '&#13;&#10;', (string) $descResolved)) : "";
+                $product['extra_description'] = !empty($extraDescResolved) ? outputEscaping(str_replace('\r\n', '&#13;&#10;', (string) $extraDescResolved)) : "";
 
 
                 $variant_attributes = [];

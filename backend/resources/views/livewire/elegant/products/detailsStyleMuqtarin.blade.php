@@ -547,7 +547,15 @@
                                     <div>
                                         <h6 class="mb-0 fw-bold">{{ labels('front_messages.cancel_till', 'Cancel Till') }}</h6>
                                         <p class="small mb-0" style="color: var(--mq-muted);">
-                                            {{ $product_details->is_cancelable == 1 ? labels('front_messages.' . strtolower(trim($product_details->cancelable_till)), ucfirst(str_replace('_', ' ', $product_details->cancelable_till))) : labels('front_messages.non_cancelable', 'Non Cancelable') }}
+                                            @php
+                                                $cancelKey = strtolower(trim((string) ($product_details->cancelable_till ?? '')));
+                                                $cancelFallback = [
+                                                    'received' => 'Until Order Received',
+                                                    'processed' => 'Before Processing',
+                                                    'shipped' => 'Before Shipping',
+                                                ][$cancelKey] ?? ucfirst(str_replace('_', ' ', $cancelKey));
+                                            @endphp
+                                            {{ $product_details->is_cancelable == 1 ? labels('front_messages.cancelable_till_' . $cancelKey, $cancelFallback) : labels('front_messages.non_cancelable', 'Non Cancelable') }}
                                         </p>
                                     </div>
                                 </div>

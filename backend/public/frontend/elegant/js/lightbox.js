@@ -567,6 +567,11 @@
     $(window).off('resize', this.sizeOverlay);
     this.$lightbox.fadeOut(this.options.fadeDuration);
     this.$overlay.fadeOut(this.options.fadeDuration);
+    $('#zoompro, .zoompro, .zoompro_style_2').stop(true, true).css({
+      opacity: 1,
+      visibility: 'visible'
+    }).show();
+    $('.zoomWindow, .zoomLens').hide();
 
     if (this.options.disableScrolling) {
       $('body').removeClass('lb-disable-scrolling');

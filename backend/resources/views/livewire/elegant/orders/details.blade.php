@@ -141,7 +141,15 @@ use App\Services\MediaService;
                                             <span>{{ labels('front_messages.cancelable_till', 'Cancelable Till') }}</span>
                                         </div>
                                         <div class="right">
-                                            <span>{{ labels('front_messages.' . strtolower(trim($user_order_item['cancelable_till'])), ucfirst(str_replace('_', ' ', $user_order_item['cancelable_till']))) }}</span>
+                                            @php
+                                                $cancelKey = strtolower(trim((string) ($user_order_item['cancelable_till'] ?? '')));
+                                                $cancelFallback = [
+                                                    'received' => 'Until Order Received',
+                                                    'processed' => 'Before Processing',
+                                                    'shipped' => 'Before Shipping',
+                                                ][$cancelKey] ?? ucfirst(str_replace('_', ' ', $cancelKey));
+                                            @endphp
+                                            <span>{{ labels('front_messages.cancelable_till_' . $cancelKey, $cancelFallback) }}</span>
                                         </div>
                                     </li>
                                     @endif

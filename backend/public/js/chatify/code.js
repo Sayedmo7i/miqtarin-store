@@ -30,21 +30,45 @@ const setMessengerId = (id) => $("meta[name=id]").attr("content", id);
  * Pusher initialization
  *-------------------------------------------------------------
  */
-Pusher.logToConsole = chatify.pusher.debug;
-const pusher = new Pusher(chatify.pusher.key, {
-  encrypted: chatify.pusher.options.encrypted,
-  cluster: chatify.pusher.options.cluster,
-  wsHost: chatify.pusher.options.host,
-  wsPort: chatify.pusher.options.port,
-  wssPort: chatify.pusher.options.port,
-  forceTLS: chatify.pusher.options.useTLS,
-  authEndpoint: chatify.pusherAuthEndpoint,
-  auth: {
-    headers: {
-      "X-CSRF-TOKEN": csrfToken,
-    },
+const hasPusher =
+  typeof Pusher !== "undefined" &&
+  typeof chatify !== "undefined" &&
+  chatify.pusher &&
+  String(chatify.pusher.key || "").trim() !== "";
+if (hasPusher) {
+  Pusher.logToConsole = chatify.pusher.debug;
+}
+const noopChatifyChannel = {
+  bind: function () {
+    return this;
   },
-});
+  trigger: function () {
+    return false;
+  },
+};
+const pusher = hasPusher
+  ? new Pusher(chatify.pusher.key, {
+      encrypted: chatify.pusher.options.encrypted,
+      cluster: chatify.pusher.options.cluster,
+      wsHost: chatify.pusher.options.host,
+      wsPort: chatify.pusher.options.port,
+      wssPort: chatify.pusher.options.port,
+      forceTLS: chatify.pusher.options.useTLS,
+      authEndpoint: chatify.pusherAuthEndpoint,
+      auth: {
+        headers: {
+          "X-CSRF-TOKEN": csrfToken,
+        },
+      },
+    })
+  : {
+      subscribe: function () {
+        return noopChatifyChannel;
+      },
+      connection: {
+        bind: function () {},
+      },
+    };
 /**
  *-------------------------------------------------------------
  * Re-usable methods

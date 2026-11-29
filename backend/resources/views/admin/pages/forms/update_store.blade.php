@@ -181,7 +181,7 @@
                                                             <label for="translated_title_{{ $lang->code }}"
                                                                 class="form-label">
                                                                 {{ labels('admin_labels.name', 'Name') }}
-                                                                ({{ $lang->native_language ?: $lang->language }})
+                                                                @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                             </label>
                                                             <input type="text" class="form-control"
                                                                 name="translated_store_name[{{ $lang->code }}]"
@@ -191,7 +191,7 @@
                                                             <label for="translated_short_description_{{ $lang->code }}"
                                                                 class="form-label">
                                                                 {{ labels('admin_labels.description', 'Description') }}
-                                                                ({{ $lang->native_language ?: $lang->language }})
+                                                                @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                             </label>
                                                             <input type="text" class="form-control"
                                                                 name="translated_store_description[{{ $lang->code }}]"
@@ -835,7 +835,7 @@
                                                             for="translated_categories_section_title_{{ $lang->code }}"
                                                             class="form-label">
                                                             {{ labels('admin_labels.categories_section_title', 'Categories Section Title') }}
-                                                            ({{ $lang->native_language ?: $lang->language }})
+                                                            @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                         </label>
                                                         <input type="text" class="form-control"
                                                             name="translated_categories_section_title[{{ $lang->code }}]"

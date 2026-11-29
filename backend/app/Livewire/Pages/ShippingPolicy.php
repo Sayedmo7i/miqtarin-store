@@ -8,11 +8,14 @@ class ShippingPolicy extends Component
 {
     public function render()
     {
-        $shipping_policy = json_decode(app(SettingService::class)->getSettings('shipping_policy',true), true);
-        $data = $shipping_policy['shipping_policy'];
+        $shipping_policy = json_decode(app(SettingService::class)->getSettings('shipping_policy', true), true) ?? [];
+        $locale = app()->getLocale();
+        $data = ($locale === 'ar' && !empty($shipping_policy['shipping_policy_ar']))
+            ? $shipping_policy['shipping_policy_ar']
+            : ($shipping_policy['shipping_policy'] ?? '');
 
-        return view('livewire.'.config('constants.theme').'.pages.shipping-policy',[
-            'shipping_policy' => $data
-        ])->title("Shipping Policy |");
+        return view('livewire.' . config('constants.theme') . '.pages.shipping-policy', [
+            'shipping_policy' => $data,
+        ])->title(labels('front_messages.shipping_policy', 'Shipping Policy') . ' |');
     }
 }

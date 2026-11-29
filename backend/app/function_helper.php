@@ -1115,6 +1115,88 @@ function labels($path, $label)
     return $label;
 }
 
+if (!function_exists('resolveLocalizedHtml')) {
+    function resolveLocalizedHtml($rawValue, $languageCode = null): string
+    {
+        if ($rawValue === null || $rawValue === '') {
+            return '';
+        }
+
+        if (is_array($rawValue)) {
+            $decoded = $rawValue;
+        } else {
+            $str = (string) $rawValue;
+            $trimmed = ltrim($str);
+            if ($trimmed === '' || ($trimmed[0] !== '{' && $trimmed[0] !== '[')) {
+                return strtoupper(trim($str)) === 'NULL' ? '' : $str;
+            }
+            $decoded = json_decode($str, true);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                return strtoupper(trim($str)) === 'NULL' ? '' : $str;
+            }
+        }
+
+        $locale = $languageCode ?: app()->getLocale() ?: 'en';
+        if (!empty($decoded[$locale]) && is_string($decoded[$locale])) {
+            return $decoded[$locale];
+        }
+        if (!empty($decoded['en']) && is_string($decoded['en'])) {
+            return $decoded['en'];
+        }
+        foreach ($decoded as $val) {
+            if (is_string($val) && trim($val) !== '') {
+                return $val;
+            }
+        }
+
+        return '';
+    }
+}
+
+if (!function_exists('mergeLocalizedHtml')) {
+    function mergeLocalizedHtml($existingRaw, $newHtml, string $locale = 'en'): string
+    {
+        $newStr = (string) ($newHtml ?? '');
+        $existingStr = is_string($existingRaw) ? trim($existingRaw) : '';
+        if ($existingStr !== '' && $existingStr[0] === '{') {
+            $decoded = json_decode($existingStr, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $decoded[$locale] = $newStr;
+                return json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+
+        return $newStr;
+    }
+}
+
+if (!function_exists('localizeWarrantyPeriod')) {
+    function localizeWarrantyPeriod($value, $languageCode = null): string
+    {
+        $str = trim((string) ($value ?? ''));
+        if ($str === '') {
+            return '';
+        }
+
+        $locale = $languageCode ?: app()->getLocale() ?: 'en';
+        if ($locale !== 'ar') {
+            return $str;
+        }
+
+        $map = [
+            '12 Months' => '12 شهراً',
+            '24 Months' => '24 شهراً',
+            '18 Months' => '18 شهراً',
+            '6 Months' => '6 أشهر',
+            '14 Days Exchange' => 'استبدال خلال 14 يوماً',
+            'Freshness Guaranteed' => 'ضمان الطزاجة والجودة',
+            '12 Months Shelf Life' => 'صلاحية 12 شهراً',
+        ];
+
+        return $map[$str] ?? $str;
+    }
+}
+
 function isForeignKeyInUse($models, $columns, $id, $is_comma_seprated_values = 0)
 {
     // Ensure $models is an array

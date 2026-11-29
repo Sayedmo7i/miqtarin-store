@@ -493,18 +493,33 @@ class DemoDatabaseSeeder extends Seeder
             $sId = $sellerIds[$p['seller']];
             $catId = $categoryIds[$p['cat']];
             $brandId = $brandIds[$p['brand']];
-            $specHtml = '<p><strong>' . e($p['en']) . ' (' . e($p['ar']) . ')</strong> — Verified MUQTARIN Store catalog item.</p>'
+            $arWarranty = localizeWarrantyPeriod($p['warranty'], 'ar');
+            $specHtmlEn = '<p><strong>' . e($p['en']) . '</strong> — Verified MUQTARIN Store catalog item.</p>'
                 . '<ul>'
                 . '<li><strong>SKU:</strong> SKU-MUQ-' . ($idx + 101) . '</li>'
                 . '<li><strong>Warranty / Guarantee:</strong> ' . e($p['warranty']) . '</li>'
                 . '<li><strong>Quality Assurance:</strong> Inspected &amp; fulfilled by verified seller across MUQTARIN zones.</li>'
                 . '</ul>';
-            $extraHtml = '<p><strong>Care, Packaging &amp; Fulfillment Details:</strong></p>'
+            $specHtmlAr = '<p><strong>' . e($p['ar']) . '</strong> — منتج معتمد ضمن كتالوج متجر مقترن ستور.</p>'
+                . '<ul>'
+                . '<li><strong>رمز المنتج (SKU):</strong> SKU-MUQ-' . ($idx + 101) . '</li>'
+                . '<li><strong>الضمان والكفالة:</strong> ' . e($arWarranty) . '</li>'
+                . '<li><strong>ضمان الجودة:</strong> مفحوص ومُجهَّز عبر بائع موثّق مع توصيل لجميع مناطق مقترن ستور.</li>'
+                . '</ul>';
+            $extraHtmlEn = '<p><strong>Care, Packaging &amp; Fulfillment Details:</strong></p>'
                 . '<ul>'
                 . '<li><strong>Box Contents:</strong> Original sealed packaging for ' . e($p['en']) . ' with seller invoice.</li>'
                 . '<li><strong>Delivery Window:</strong> 24–48 hours inside Greater Cairo &amp; Giza; 2–4 days nationwide.</li>'
                 . '<li><strong>Return Eligibility:</strong> Eligible for 30-day return or exchange in unused condition.</li>'
                 . '</ul>';
+            $extraHtmlAr = '<p><strong>تفاصيل العناية والتغليف والشحن:</strong></p>'
+                . '<ul>'
+                . '<li><strong>محتويات العبوة:</strong> تغليف أصلي محكم لـ ' . e($p['ar']) . ' مرفق بفاتورة البائع.</li>'
+                . '<li><strong>مدة التوصيل:</strong> خلال 24–48 ساعة داخل القاهرة الكبرى والجيزة، ومن 2–4 أيام لباقي المحافظات.</li>'
+                . '<li><strong>سياسة الإرجاع:</strong> مؤهل للاسترجاع أو الاستبدال خلال 30 يوماً بشرط عدم الاستخدام وبالتغليف الأصلي.</li>'
+                . '</ul>';
+            $specHtml = json_encode(['en' => $specHtmlEn, 'ar' => $specHtmlAr], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $extraHtml = json_encode(['en' => $extraHtmlEn, 'ar' => $extraHtmlAr], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($existingProd) {
                 $pId = $existingProd->id;
                 DB::table('products')->where('id', $pId)->update([
@@ -1476,6 +1491,12 @@ class DemoDatabaseSeeder extends Seeder
             'delivery_boy_terms_and_conditions' => '<h4>Courier Terms &amp; Conditions</h4><p>Delivery partners represent MUQTARIN Store at the customer’s doorstep and must uphold safe package handling and courteous service.</p><h5>1. OTP &amp; COD Settlement</h5><p>Couriers must verify delivery OTPs where enabled, collect exact Cash-on-Delivery amounts, and reconcile collected cash on schedule to receive bonus payouts.</p>',
         ];
         $storefrontPolicies = ['privacy_policy', 'return_policy', 'shipping_policy', 'terms_and_conditions'];
+        $arabicPolicyDefaults = [
+            'privacy_policy' => '<h4>سياسة الخصوصية — متجر مقترن ستور</h4><p>يحترم متجر <strong>مقترن ستور (MUQTARIN Store)</strong> خصوصيتك ويلتزم بحماية بياناتك الشخصية التي يتم جمعها عبر متجرنا الإلكتروني وتطبيقات الجوال وقنوات خدمة العملاء. توضح هذه السياسة طبيعة البيانات التي نجمعها وكيفية معالجتها والحقوق المكفولة لكل متسوّق.</p><h5>1. المعلومات التي نجمعها</h5><p>عند إنشاء حساب أو إتمام طلب أو حفظ عناوين التوصيل أو التواصل مع الدعم، نقوم بجمع الاسم الكامل ورقم الهاتف والبريد الإلكتروني وإحداثيات الشحن وسجل المعاملات. تتم معالجة بيانات البطاقات البنكية بشكل مشفّر حصرياً عبر بوابات دفع معتمدة وفق معايير PCI ولا يتم تخزينها كنص صريح على خوادم مقترن ستور.</p><h5>2. كيف نستخدم بياناتك ونشاركها</h5><p>تُشارك تفاصيل طلبك في أضيق الحدود التشغيلية مع البائع الموثّق المنفّذ للطلب وشريك التوصيل المختص لتجهيز الشحنة وإصدار الفاتورة وتأكيد التسليم برمز التحقق (OTP) وخدمة الإرجاع خلال 30 يوماً. نحن لا نبيع ولا نؤجّر قوائم العملاء لأي جهات إعلانية خارجية.</p><h5>3. ملفات تعريف الارتباط وأمن البيانات</h5><p>تحفظ ملفات الارتباط الأساسية سلة التسوق واللغة المفضلة (العربية أو English) والعملة المختارة وجلسة الدخول الآمنة. تخضع سجلات العملاء داخل المنصة لصلاحيات وصول دقيقة وتشفير TLS وسجلات تدقيق.</p><h5>4. حقوقك والتواصل معنا</h5><p>يمكنك مراجعة بيانات حسابك أو تحديثها أو طلب حذفها في أي وقت من خلال إعدادات الحساب أو عبر مراسلة فريق الخصوصية على <a href="mailto:support@muqtarinstore.com">support@muqtarinstore.com</a> أو الاتصال على <span dir="ltr">+20 100 245 8810</span>.</p>',
+            'return_policy' => '<h4>سياسة الإرجاع والاسترداد — متجر مقترن ستور</h4><p>ثقة المتسوّق هي الأساس في <strong>مقترن ستور (MUQTARIN Store)</strong>. يمكنك إرجاع أو استبدال المنتجات المؤهلة المشتراة من البائعين الموثّقين خلال <strong>30 يوماً تقويمياً</strong> من تاريخ تأكيد الاستلام.</p><h5>1. شروط الأهلية للإرجاع</h5><p>يجب أن يكون المنتج غير مستخدم وغير مغسول وسليماً بالكامل مع عبوة الشركة المصنّعة الأصلية والملصقات والملحقات والأدلة وفاتورة البائع. تخضع المنتجات الغذائية العضوية الطازجة ومنتجات العناية المفتوحة للاسترجاع فقط في حال وصولها تالفة أو منتهية الصلاحية أو غير مطابقة للطلب.</p><h5>2. خطوات طلب الإرجاع</h5><p>افتح قسم <strong>طلباتي</strong> في حسابك، واختر المنتج المُسلَّم، وحدد سبب الإرجاع مع إرفاق صور واضحة في حال وجود تلف أو خطأ. بعد مراجعة الطلب خلال 24 ساعة، يتم جدولة مندوب مقترن ستور لاستلام الشحنة خلال 48 ساعة مجاناً للعيوب المؤكدة.</p><h5>3. الفحص ومواعيد الاسترداد</h5><p>تُفحص الشحنات المرتجعة خلال يومي عمل من الاستلام، وتُرد المبالغ المعتمدة تلقائياً خلال <strong>3 إلى 5 أيام عمل</strong> إلى بطاقة الدفع الأصلية، أو تُضاف فوراً إلى محفظة مقترن ستور لطلبات الدفع عند الاستلام.</p><h5>4. الاستبدال والدعم</h5><p>عند توفر المقاس أو الخيار المطلوب، يمكنك طلب استبدال مباشر بدلاً من الاسترداد. للاستفسارات التصعيدية تواصل معنا عبر <a href="mailto:support@muqtarinstore.com">support@muqtarinstore.com</a>.</p>',
+            'shipping_policy' => '<h4>سياسة الشحن والتوصيل — متجر مقترن ستور</h4><p>يتعاون متجر <strong>مقترن ستور (MUQTARIN Store)</strong> مع شبكة من شركات الشحن والمندوبين المعتمدين لتوفير توصيل موثوق وقابل للتتبع حتى باب منزلك من بائعين موثّقين في جميع مناطق التغطية.</p><h5>1. تجهيز وشحن الطلبات</h5><p>تُحال الطلبات المؤكدة فوراً إلى البائع المختص ليتم تجهيزها وتغليفها خلال 24 ساعة عمل (من السبت إلى الخميس باستثناء العطلات الرسمية). قد تُشحن سلال المشتريات متعددة البائعين في طرود منفصلة لوصول المنتجات الجاهزة دون تأخير.</p><h5>2. المدد التقديرية ومناطق الخدمة</h5><p>يستغرق التوصيل القياسي من <strong>24 إلى 48 ساعة</strong> داخل القاهرة الكبرى والجيزة، ومن <strong>2 إلى 4 أيام عمل</strong> للإسكندرية ومدن الدلتا ومحافظات الصعيد، وتظهر خيارات التوصيل السريع في إتمام الطلب حسب المنطقة.</p><h5>3. رسوم الشحن والتوصيل المجاني</h5><p>تُحتسب تكلفة الشحن بشفافية وفق المدينة والوزن قبل تأكيد الدفع، كما تحصل الطلبات بقيمة <strong>250 دولاراً أو أكثر</strong> على شحن قياسي مجاني تلقائياً للمنتجات المؤهلة.</p><h5>4. التتبع المباشر ورمز التسليم OTP</h5><p>يحصل كل طرد مشحون على رقم تتبع مباشر (<span dir="ltr">MUQ-TRK</span>) في صفحة تفاصيل الطلب، ويُؤكَّد استلام طلبات الدفع عند الاستلام والطلبات عالية القيمة برمز تحقق لمرة واحدة.</p>',
+            'terms_and_conditions' => '<h4>الشروط والأحكام — متجر مقترن ستور</h4><p>مرحباً بك في <strong>مقترن ستور (MUQTARIN Store)</strong>. باستخدامك للموقع أو إنشائك حساب متسوّق أو بائع أو تقديمك لأي طلب، فإنك توافق على الالتزام بهذه الشروط والأحكام وبسياسات المنصة المنشورة.</p><h5>1. حسابات المنصة ودقة البيانات</h5><p>يلتزم المستخدم بتقديم أرقام اتصال وعناوين توصيل وبيانات دفع دقيقة والحفاظ على سرية بيانات الدخول. يستضيف مقترن ستور تجاراً مستقلين موثّقين ينفذون الطلبات مباشرة وفق معايير الجودة المعتمدة.</p><h5>2. الأسعار والضرائب وتأكيد الطلب</h5><p>تُعرض جميع الأسعار بوضوح بعملة المتجر النشطة مع بيان الضرائب المطبّقة قبل إتمام الشراء. يصبح الطلب مؤكداً فور اعتماد الدفع أو التحقق من الدفع عند الاستلام وقبول البائع، وفي الحالات النادرة لنفاد المخزون أو خطأ التسعير الظاهر يحق إلغاء الطلب مع رد المبلغ كاملاً فوراً.</p><h5>3. حماية المشتري والضمان والإرجاع</h5><p>تشمل كل عملية شراء مؤهلة برنامج حماية المشتري من مقترن ستور ضد عدم التسليم أو التلف أو عدم المطابقة، إلى جانب ضمانات المصنّعين المعلنة وسياسة الإرجاع خلال 30 يوماً.</p><h5>4. الملكية الفكرية والقانون الحاكم</h5><p>تظل جميع العلامات التجارية وبرمجيات مقترن ستور والمحتوى المنسّق حقوق ملكية فكرية محمية، وتخضع هذه الشروط للقوانين التجارية وقوانين حماية المستهلك المعمول بها، وللاستفسارات القانونية يُرجى مراسلة <a href="mailto:support@muqtarinstore.com">support@muqtarinstore.com</a>.</p>',
+        ];
         foreach ($policyDefaults as $varName => $html) {
             $row = DB::table('settings')->where('variable', $varName)->first();
             $rawVal = $row ? (string) $row->value : '';
@@ -1487,11 +1508,19 @@ class DemoDatabaseSeeder extends Seeder
                 || mb_strlen(strip_tags($currentText)) < $minLen
                 || preg_match('/14\s*days|ezeemart|eshop|cityecommerce/i', $rawVal)
                 || substr_count($currentText, '<h5') > 4;
-            if ($needsClean) {
+            $needsArabic = in_array($varName, $storefrontPolicies, true)
+                && (empty($decoded[$varName . '_ar']) || mb_strlen(strip_tags((string) $decoded[$varName . '_ar'])) < 500);
+            if ($needsClean || $needsArabic) {
+                $payload = [
+                    $varName => (!$needsClean && $currentText !== '') ? $currentText : $html,
+                ];
+                if (isset($arabicPolicyDefaults[$varName])) {
+                    $payload[$varName . '_ar'] = $arabicPolicyDefaults[$varName];
+                }
                 DB::table('settings')->updateOrInsert(
                     ['variable' => $varName],
                     [
-                        'value' => json_encode([$varName => $html], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        'value' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'updated_at' => $now,
                     ]
                 );

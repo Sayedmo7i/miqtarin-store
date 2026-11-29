@@ -117,7 +117,7 @@
     </div>
 
     @auth
-        <iframe src="{{ url('chatify') }}" id="chat-iframe"></iframe>
+        <iframe data-src="{{ url('chatify') }}" id="chat-iframe" title="{{ labels('front_messages.live_customer_support', 'Live Customer Support') }}"></iframe>
     @endauth
 
     <div class="sticky-btn-box">

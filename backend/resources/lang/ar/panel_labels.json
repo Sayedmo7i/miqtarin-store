@@ -2282,7 +2282,7 @@
     "current_stock": "المخزون الحالي",
     "custom_field_created_successfully": "تم إنشاء الحقل المخصص بنجاح",
     "custom_field_updated_successfully": "تم تحديث الحقل المخصص بنجاح",
-    "custom_prompt_label": "توجيه مخصص (Prompt)",
+    "custom_prompt_label": "توجيه مخصص",
     "custom_prompt_toggle": "توجيه مخصص",
     "data_retrived_successfully": "تم استرداد معاملات المحفظة بنجاح",
     "deactivate": "تعطيل",

@@ -14,7 +14,7 @@
     <div>
         <form action="{{ route('sellers.store') }}" enctype="multipart/form-data" class="submit_form" method="POST">
             @csrf
-            <textarea cols="20" rows="20" id="cat_data" name="commission_data" class="image-upload-btn"></textarea>
+            <textarea cols="20" rows="20" id="cat_data" name="commission_data" class="d-none image-upload-btn"></textarea>
             <div class="col-md-12">
                 <div class="row">
                     <div class="col-md-12 col-xxl-6">

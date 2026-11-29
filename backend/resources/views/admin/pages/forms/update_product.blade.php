@@ -155,8 +155,7 @@
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="form-check form-switch">
                                                 <input class="form-check-input custom_prompt_toggle" type="checkbox">
-                                                <label class="form-check-label small" for="custom_prompt_toggle">Custom
-                                                    Prompt</label>
+                                                <label class="form-check-label small" for="custom_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                             </div>
                                             <button type="button"
                                                 class="btn btn-sm btn-outline-primary generate_short_description">
@@ -193,20 +192,23 @@
                         <!-- Dynamic Language Tabs -->
                         @foreach ($languages as $lang)
                             @if ($lang->code !== 'en')
+                                @php
+                                    $tabDir = (($lang->is_rtl ?? 0) == 1 || in_array($lang->code, ['ar', 'he', 'fa', 'ur'], true)) ? 'rtl' : 'ltr';
+                                @endphp
                                 <div class="tab-pane fade" id="content-{{ $lang->code }}" role="tabpanel"
-                                    aria-labelledby="tab-{{ $lang->code }}">
+                                    aria-labelledby="tab-{{ $lang->code }}" dir="{{ $tabDir }}">
                                     <div class="row">
                                         <div class="col-md-6 position-relative">
                                             <div class="mb-3">
                                                 <label for="translated_title_{{ $lang->code }}" class="form-label">
                                                     {{ labels('admin_labels.product_name', 'Product Name') }}
-                                                    ({{ $lang->native_language ?: $lang->language }})
+                                                    @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                 </label>
                                                 <input type="text" class="form-control translated-name-input"
                                                     id="translated_name_{{ $lang->code }}"
                                                     name="translated_product_name[{{ $lang->code }}]"
                                                     value="{{ isset($data->name) ? json_decode($data->name, true)[$lang->code] ?? '' : '' }}"
-                                                    data-lang="{{ $lang->code }}">
+                                                    data-lang="{{ $lang->code }}" dir="{{ $tabDir }}">
                                             </div>
                                         </div>
 
@@ -215,7 +217,7 @@
                                                 <div class="d-flex justify-content-between align-items-center">
                                                     <label class="form-label mb-0">
                                                         {{ labels('admin_labels.short_description', 'Short Description') }}
-                                                        ({{ $lang->native_language ?: $lang->language }})
+                                                        @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                     </label>
                                                     <div class="d-flex align-items-center gap-2">
                                                         <div class="form-check form-switch">
@@ -223,8 +225,7 @@
                                                                 type="checkbox" data-lang="{{ $lang->code }}"
                                                                 id="custom_translated_prompt_toggle_{{ $lang->code }}">
                                                             <label class="form-check-label small"
-                                                                for="custom_translated_prompt_toggle">Custom
-                                                                Prompt</label>
+                                                                for="custom_translated_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                                         </div>
                                                         <button type="button"
                                                             class="btn btn-sm btn-outline-primary generate_translated_short_description"
@@ -1431,8 +1432,7 @@
                                             <input class="form-check-input custom_description_prompt_toggle"
                                                 type="checkbox">
                                             <label class="form-check-label small"
-                                                for="custom_description_prompt_toggle">Custom
-                                                Prompt</label>
+                                                for="custom_description_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                         </div>
                                         <button type="button"
                                             class="btn btn-sm btn-outline-primary generate_description">
@@ -1449,7 +1449,7 @@
                                 <textarea class="form-control mt-2 d-none mb-2 custom_description_prompt" name="custom_description_prompt"
                                     placeholder="{{ labels('admin_labels.placeholder_custom_ai_prompt', 'Enter your own AI prompt (optional)...') }}"></textarea>
                                 <textarea name="pro_input_description" id="pro_input_description" class="form-control addr_editor"
-                                    placeholder="{{ labels('admin_labels.place_some_text_here', 'Place some text here') }}">{{ isset($data->description) ? $data->description : '' }}</textarea>
+                                    placeholder="{{ labels('admin_labels.place_some_text_here', 'Place some text here') }}">{{ isset($data->description) ? resolveLocalizedHtml($data->description, 'en') : '' }}</textarea>
 
                             </div>
 
@@ -1462,8 +1462,7 @@
                                             <input class="form-check-input custom_extra_description_prompt_toggle"
                                                 type="checkbox">
                                             <label class="form-check-label small"
-                                                for="custom_extra_description_prompt_toggle">Custom
-                                                Prompt</label>
+                                                for="custom_extra_description_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                         </div>
                                         <button type="button"
                                             class="btn btn-sm btn-outline-primary generate_extra_description">
@@ -1480,7 +1479,7 @@
                                 <textarea class="form-control mt-2 d-none mb-2 custom_extra_description_prompt" name="custom_extra_description_prompt"
                                     placeholder="{{ labels('admin_labels.placeholder_custom_ai_prompt', 'Enter your own AI prompt (optional)...') }}"></textarea>
                                 <textarea id="extra_input_description" name="extra_input_description"
-                                    class="form-control addr_editor extra_input_description" placeholder="{{ labels('admin_labels.place_some_text_here', 'Place some text here') }}">{{ isset($data->extra_description) && strtoupper(trim($data->extra_description)) !== 'NULL' ? $data->extra_description : '' }}</textarea>
+                                    class="form-control addr_editor extra_input_description" placeholder="{{ labels('admin_labels.place_some_text_here', 'Place some text here') }}">{{ isset($data->extra_description) ? resolveLocalizedHtml($data->extra_description, 'en') : '' }}</textarea>
 
                             </div>
                         </div>

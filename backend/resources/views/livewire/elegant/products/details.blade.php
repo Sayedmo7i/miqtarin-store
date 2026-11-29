@@ -432,8 +432,16 @@
                             <div class="freeShipMsg featureText mb-2 d-flex"><ion-icon name="shield-checkmark-outline"
                                     class="fs-5 me-2"></ion-icon>
                                 @if ($product_details->is_cancelable == 1)
+                                    @php
+                                        $cancelKey = strtolower(trim((string) ($product_details->cancelable_till ?? '')));
+                                        $cancelFallback = [
+                                            'received' => 'Until Order Received',
+                                            'processed' => 'Before Processing',
+                                            'shipped' => 'Before Shipping',
+                                        ][$cancelKey] ?? ucfirst(str_replace('_', ' ', $cancelKey));
+                                    @endphp
                                     <b class="freeShip me-1">{{ labels('front_messages.cancel_till', 'Cancel Till') }}
-                                        {{ labels('front_messages.' . strtolower(trim($product_details->cancelable_till)), ucfirst(str_replace('_', ' ', $product_details->cancelable_till))) }}</b>
+                                        {{ labels('front_messages.cancelable_till_' . $cancelKey, $cancelFallback) }}</b>
                                 @else
                                     {{ labels('front_messages.non_cancelable', 'Non Cancelable') }}
                                 @endif

@@ -26,7 +26,13 @@ class LanguageController extends Controller
         Cookie::queue('mq_locale', $request->lang, 60 * 24 * 30);
         Cookie::queue('mq_is_rtl', (string) $is_rtl, 60 * 24 * 30);
 
-        return redirect()->back();
+        $previous = url()->previous();
+        $isUnsafeBack = !$previous
+            || str_contains($previous, '/media/image')
+            || str_contains($previous, '/languages/change')
+            || str_contains($previous, '/set-language');
+
+        return $isUnsafeBack ? redirect()->route('delivery_boy.home') : redirect()->to($previous);
     }
 
     public function setLanguage($locale)
@@ -38,7 +44,13 @@ class LanguageController extends Controller
         Cookie::queue('mq_locale', $locale, 60 * 24 * 30);
         Cookie::queue('mq_is_rtl', (string) $isRtl, 60 * 24 * 30);
 
-        return redirect()->back();
+        $previous = url()->previous();
+        $isUnsafeBack = !$previous
+            || str_contains($previous, '/media/image')
+            || str_contains($previous, '/languages/change')
+            || str_contains($previous, '/set-language');
+
+        return $isUnsafeBack ? redirect()->route('delivery_boy.home') : redirect()->to($previous);
     }
 
 

@@ -66,7 +66,7 @@
                                             <div class="mb-3">
                                                 <label for="translated_promocode_title_{{ $lang->code }}"
                                                     class="form-label">
-                                                    {{ labels('admin_labels.title', 'Title') }} ({{ $lang->native_language ?: $lang->language }})
+                                                    {{ labels('admin_labels.title', 'Title') }} @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                 </label>
                                                 <input type="text" class="form-control"
                                                     id="translated_promocode_title_{{ $lang->code }}"
@@ -76,7 +76,7 @@
                                                 <label for="translated_promocode_message_{{ $lang->code }}"
                                                     class="form-label">
                                                     {{ labels('admin_labels.message', 'Message') }}
-                                                    ({{ $lang->native_language ?: $lang->language }})
+                                                    @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                                 </label>
                                                 <input type="text" class="form-control"
                                                     id="translated_promocode_message_{{ $lang->code }}"
