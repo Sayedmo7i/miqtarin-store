@@ -1172,7 +1172,9 @@ Route::group(
 
         Route::get('/download-web-language-file/{language_code}', [FrontLanguageController::class, 'downloadLanguageFile'])->name('web.download.language.file');
 
-        Route::get("settings/ai_settings", [AiController::class, 'index'])->name('ai_settings');
+        Route::get("admin/settings/ai_settings", [AiController::class, 'index'])->name('ai_settings');
+        Route::get("admin/settings/ai_setting", [AiController::class, 'index'])->name('ai_setting');
+        Route::get("settings/ai_settings", [AiController::class, 'index'])->name('ai_settings.legacy');
         Route::post("settings/store_ai_settings", [AiController::class, 'store'])->name('ai_settings.store');
         Route::post("settings/store_gemini_api_key", [AiController::class, 'storeGeminiApiId'])->name('gemini_api_key.store')->middleware(['demo_restriction'])->middleware('permissions:edit ai_setting');
         Route::post("settings/store_openrouter_api_key", [AiController::class, 'storeOpenrouterApiId'])->name('openrouter_api_key.store')->middleware(['demo_restriction'])->middleware('permissions:edit ai_setting');

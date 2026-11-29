@@ -28,7 +28,9 @@ class ComboProductService
 
     public function fetchComboProduct($user_id = NULL, $filter = NULL, $id = NULL, $limit = NULL, $offset = NULL, $sort = 'p.id', $order = 'DESC', $return_count = NULL, $is_deliverable = NULL, $seller_id = NULL, $store_id = NULL, $category_id = '', $brand_id = '', $type = '', $from_seller = '', $language_code = '')
     {
-        // dd($store_id);
+        if (empty($language_code)) {
+            $language_code = app(TranslationService::class)->getLanguageCode();
+        }
         // Load settings
         $settings = app(SettingService::class)->getSettings('system_settings', true);
         $settings = json_decode($settings, true);
@@ -504,7 +506,10 @@ class ComboProductService
                 $product[$i]->seller_profile = outputEscaping(asset($product[$i]->seller_profile));
                 $product[$i]->seller_name = outputEscaping($product[$i]->seller_name);
 
-                $product[$i]->description = ($product[$i]->description);
+                $product[$i]->description = resolveLocalizedHtml($product[$i]->description ?? '', $language_code);
+                if (!empty($product[$i]->warranty_period)) {
+                    $product[$i]->warranty_period = localizeWarrantyPeriod($product[$i]->warranty_period, $language_code);
+                }
                 // Fetch pickup location model if ID exists
                 // Fetch pickup location model if ID exists
                 if (isset($product[$i]->pickup_location) && !empty($product[$i]->pickup_location)) {

@@ -1070,37 +1070,131 @@ if (!function_exists('renderCategories')) {
 
 function labels($path, $label)
 {
-    // Extract the key from the path (e.g., 'admin_labels.dashboard' -> 'dashboard')
+    // Extract the domain prefix and key from the path (e.g., 'front_messages.my_account')
+    $domain = null;
     $key = $path;
-    
+
     if (strpos($path, '.') !== false) {
         $parts = explode('.', $path);
+        $domain = $parts[0];
         $key = end($parts);
     }
 
-    // Force usage of panel_labels.json ONLY
-    static $panelLabelsCache = [];
+    static $labelsCache = [];
     $locale = app()->getLocale();
-   
 
-    // Load panel_labels.json into cache if not already loaded for this locale
-    if (!isset($panelLabelsCache[$locale])) {
-        $jsonPath = resource_path("lang/{$locale}/panel_labels.json");
-        if (file_exists($jsonPath)) {
-            $jsonContent = file_get_contents($jsonPath);
-            $panelLabelsCache[$locale] = json_decode($jsonContent, true) ?? [];
-        } else {
-            $panelLabelsCache[$locale] = [];
-        }
+    $domainMap = [
+        'front_messages' => 'web_labels.json',
+        'seller_labels' => 'seller_labels.json',
+        'delivery_boy_labels' => 'delivery_labels.json',
+    ];
+
+    $filesToCheck = [];
+    if ($domain !== null && isset($domainMap[$domain])) {
+        $filesToCheck[] = $domainMap[$domain];
     }
+    $filesToCheck[] = 'panel_labels.json';
 
-    // Look up the key directly in panel_labels.json
-    if (isset($panelLabelsCache[$locale][$key])) {
-        return $panelLabelsCache[$locale][$key];
+    foreach ($filesToCheck as $fileName) {
+        if (!isset($labelsCache[$locale][$fileName])) {
+            $jsonPath = resource_path("lang/{$locale}/{$fileName}");
+            if (file_exists($jsonPath)) {
+                $jsonContent = file_get_contents($jsonPath);
+                $labelsCache[$locale][$fileName] = json_decode($jsonContent, true) ?? [];
+            } else {
+                $labelsCache[$locale][$fileName] = [];
+            }
+        }
+
+        if (isset($labelsCache[$locale][$fileName][$key]) && $labelsCache[$locale][$fileName][$key] !== '') {
+            return $labelsCache[$locale][$fileName][$key];
+        }
     }
 
     // Fallback to the default label if translation not found
     return $label;
+}
+
+if (!function_exists('resolveLocalizedHtml')) {
+    function resolveLocalizedHtml($rawValue, $languageCode = null): string
+    {
+        if ($rawValue === null || $rawValue === '') {
+            return '';
+        }
+
+        if (is_array($rawValue)) {
+            $decoded = $rawValue;
+        } else {
+            $str = (string) $rawValue;
+            $trimmed = ltrim($str);
+            if ($trimmed === '' || ($trimmed[0] !== '{' && $trimmed[0] !== '[')) {
+                return strtoupper(trim($str)) === 'NULL' ? '' : $str;
+            }
+            $decoded = json_decode($str, true);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                return strtoupper(trim($str)) === 'NULL' ? '' : $str;
+            }
+        }
+
+        $locale = $languageCode ?: app()->getLocale() ?: 'en';
+        if (!empty($decoded[$locale]) && is_string($decoded[$locale])) {
+            return $decoded[$locale];
+        }
+        if (!empty($decoded['en']) && is_string($decoded['en'])) {
+            return $decoded['en'];
+        }
+        foreach ($decoded as $val) {
+            if (is_string($val) && trim($val) !== '') {
+                return $val;
+            }
+        }
+
+        return '';
+    }
+}
+
+if (!function_exists('mergeLocalizedHtml')) {
+    function mergeLocalizedHtml($existingRaw, $newHtml, string $locale = 'en'): string
+    {
+        $newStr = (string) ($newHtml ?? '');
+        $existingStr = is_string($existingRaw) ? trim($existingRaw) : '';
+        if ($existingStr !== '' && $existingStr[0] === '{') {
+            $decoded = json_decode($existingStr, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $decoded[$locale] = $newStr;
+                return json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+
+        return $newStr;
+    }
+}
+
+if (!function_exists('localizeWarrantyPeriod')) {
+    function localizeWarrantyPeriod($value, $languageCode = null): string
+    {
+        $str = trim((string) ($value ?? ''));
+        if ($str === '') {
+            return '';
+        }
+
+        $locale = $languageCode ?: app()->getLocale() ?: 'en';
+        if ($locale !== 'ar') {
+            return $str;
+        }
+
+        $map = [
+            '12 Months' => '12 شهراً',
+            '24 Months' => '24 شهراً',
+            '18 Months' => '18 شهراً',
+            '6 Months' => '6 أشهر',
+            '14 Days Exchange' => 'استبدال خلال 14 يوماً',
+            'Freshness Guaranteed' => 'ضمان الطزاجة والجودة',
+            '12 Months Shelf Life' => 'صلاحية 12 شهراً',
+        ];
+
+        return $map[$str] ?? $str;
+    }
 }
 
 function isForeignKeyInUse($models, $columns, $id, $is_comma_seprated_values = 0)

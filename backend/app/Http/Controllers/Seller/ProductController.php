@@ -894,9 +894,13 @@ class ProductController extends Controller
             // Check if product is misconfigured
             $isMisconfigured = isProductMisconfigured($p);
 
+            $productTypeLabel = labels('admin_labels.' . $p->type, ucwords(str_replace('_', ' ', $p->type)));
+
+            $byStoreText = trim((string) labels('admin_labels.by', 'By')) . ' ' . trim((string) ($p->store_name ?? ''));
+
             return [
                 'id' => $p->id,
-                'name' => app(TranslationService::class)->getDynamicTranslation(Product::class, 'name', $p->id, $language_code) . '<br><small>' . ucwords(str_replace('_', ' ', $p->type)) . '</small><br><small> By </small><b>' . $p->store_name . '</b>',
+                'name' => app(TranslationService::class)->getDynamicTranslation(Product::class, 'name', $p->id, $language_code) . '<br><small>' . e($productTypeLabel) . '</small><br><small class="text-muted fw-semibold" dir="auto">' . e($byStoreText) . '</small>',
                 'brand' => app(TranslationService::class)->getDynamicTranslation(Brand::class, 'name', $p->brand_id, $language_code),
                 'category_name' => app(TranslationService::class)->getDynamicTranslation(Category::class, 'name', $p->category_id, $language_code),
                 'rating' => $p->rating,
@@ -914,7 +918,7 @@ class ProductController extends Controller
                     ? '<span class="badge bg-warning text-dark"><i class="bx bx-error-circle me-1"></i>' . labels('admin_labels.missing_config', 'Missing Config') . '</span>'
                     : '<span class="badge bg-success"><i class="bx bx-check-circle me-1"></i>' . labels('admin_labels.configured', 'Configured') . '</span>',
 
-                'image' => '<div><a href="' . app(MediaService::class)->getMediaImageUrl($p->image) . '" data-lightbox="image-' . $p->pid . '"><img src="' . $image . '" alt="Avatar" class="rounded"/></a></div>',
+                'image' => '<div><a href="' . app(MediaService::class)->getMediaImageUrl($p->image) . '" data-lightbox="image-' . $p->pid . '"><img src="' . $image . '" alt="' . e(labels('admin_labels.image_preview', 'Image preview')) . '" class="rounded"/></a></div>',
                 'operate' => $action,
 
             ];
@@ -1267,8 +1271,8 @@ class ProductController extends Controller
                 'video' => (!empty($request->video_type)) ? (($request->video_type == 'youtube' || $request->video_type == 'vimeo') ? $request->video : $request->pro_input_video) : "",
                 'tags' => $tags,
                 'status' => isset($request->status) ? $request->status : $product_details[0]->status,
-                'description' => isset($request->pro_input_description) ? $request->pro_input_description : '',
-                'extra_description' => isset($request->extra_input_description) ? $request->extra_input_description : '',
+                'description' => mergeLocalizedHtml($product_details[0]->description ?? '', isset($request->pro_input_description) ? $request->pro_input_description : '', 'en'),
+                'extra_description' => mergeLocalizedHtml($product_details[0]->extra_description ?? '', isset($request->extra_input_description) ? $request->extra_input_description : '', 'en'),
                 'deliverable_type' => isset($request->deliverable_type) ? $request->deliverable_type : '',
                 'deliverable_zones' => ($request->deliverable_type == '1' || $request->deliverable_type == '0') ? '' : $zones,
                 'hsn_code' => isset($request->hsn_code) ? $request->hsn_code : '',

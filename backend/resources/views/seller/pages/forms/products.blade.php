@@ -122,24 +122,23 @@
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="form-check form-switch">
                                             <input class="form-check-input custom_prompt_toggle" type="checkbox">
-                                            <label class="form-check-label small" for="custom_prompt_toggle">Custom
-                                                Prompt</label>
+                                            <label class="form-check-label small" for="custom_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                         </div>
                                         <button type="button"
                                             class="btn btn-sm btn-outline-primary generate_short_description">
-                                            Generate with AI
+                                            {{ labels('admin_labels.generate_with_ai', 'Generate with AI') }}
                                         </button>
                                         <div id="prompt_actions" class="d-none">
                                             <button type="button"
                                                 class="btn btn-sm btn-outline-secondary get_prompt_suggestions">
-                                                Get Prompt Suggestions
+                                                {{ labels('admin_labels.get_prompt_suggestions', 'Get Prompt Suggestions') }}
                                             </button>
                                         </div>
 
                                         <button type="button" class="btn btn-secondary btn-sm" data-container="body"
                                             data-bs-toggle="popover" data-bs-placement="top"
                                             data-bs-content="Use AI Assistance :Enter the product name first to generate a description. To improve results, enable the custom prompt option—you can use suggested prompts or write your own.">
-                                            How It Works?
+                                            {{ labels('admin_labels.how_it_works_question', 'How It Works?') }}
                                         </button>
 
                                     </div>
@@ -160,19 +159,22 @@
                     </div>
                     @foreach ($languages as $lang)
                         @if ($lang->code !== 'en')
+                            @php
+                                $tabDir = (($lang->is_rtl ?? 0) == 1 || in_array($lang->code, ['ar', 'he', 'fa', 'ur'], true)) ? 'rtl' : 'ltr';
+                            @endphp
                             <div class="tab-pane fade" id="content-{{ $lang->code }}" role="tabpanel"
-                                aria-labelledby="tab-{{ $lang->code }}">
+                                aria-labelledby="tab-{{ $lang->code }}" dir="{{ $tabDir }}">
                                 <div class="row">
                                     <div class="col-md-6 position-relative">
                                         <label class="form-label">
                                             {{ labels('admin_labels.product_name', 'Product Name') }}
-                                            ({{ $lang->language }})
+                                            @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                         </label>
                                         <div class="position-relative">
                                             <input type="text" class="form-control translated-name-input"
                                                 id="translated_name_{{ $lang->code }}"
                                                 name="translated_product_name[{{ $lang->code }}]"
-                                                data-lang="{{ $lang->code }}">
+                                                data-lang="{{ $lang->code }}" dir="{{ $tabDir }}">
                                         </div>
                                     </div>
 
@@ -180,7 +182,7 @@
                                         <div class="d-flex justify-content-between align-items-center">
                                             <label class="form-label mb-0">
                                                 {{ labels('admin_labels.short_description', 'Short Description') }}
-                                                ({{ $lang->language }})
+                                                @if($lang->code !== app()->getLocale())({{ $lang->native_language ?: $lang->language }})@endif
                                             </label>
                                             <div class="d-flex align-items-center gap-2">
                                                 <div class="form-check form-switch">
@@ -189,27 +191,26 @@
                                                         id="custom_translated_prompt_toggle_{{ $lang->code }}">
 
                                                     <label class="form-check-label small"
-                                                        for="custom_translated_prompt_toggle">Custom
-                                                        Prompt</label>
+                                                        for="custom_translated_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                                 </div>
                                                 <button type="button"
                                                     class="btn btn-sm btn-outline-primary generate_translated_short_description"
                                                     data-lang="{{ $lang->code }}"
                                                     data-lang-name="{{ $lang->language }}">
-                                                    Generate with AI
+                                                    {{ labels('admin_labels.generate_with_ai', 'Generate with AI') }}
                                                 </button>
                                                 <div id="language_prompt_action_{{ $lang->code }}"
                                                     class="language_prompt_action d-none">
                                                     <button type="button"
                                                         class="btn btn-sm btn-outline-secondary get_language_prompt_suggestions">
-                                                        Get Prompt Suggestions
+                                                        {{ labels('admin_labels.get_prompt_suggestions', 'Get Prompt Suggestions') }}
                                                     </button>
                                                 </div>
                                                 <button type="button" class="btn btn-secondary btn-sm"
                                                     data-container="body" data-bs-toggle="popover"
                                                     data-bs-placement="top"
                                                     data-bs-content="Use AI Assistance :Enter the product name first to generate a description. To improve results, enable the custom prompt option—you can use suggested prompts or write your own.">
-                                                    How It Works?
+                                                    {{ labels('admin_labels.how_it_works_question', 'How It Works?') }}
                                                 </button>
 
                                             </div>
@@ -527,7 +528,7 @@
 
                                         <div id="affiliate_info" style="display:none;">
                                             <label for="is_in_affiliate"
-                                                class="form-label">{{ labels('admin_labels.is_in_affiliate', 'Is In Affiliate') }}?
+                                                class="form-label">{{ labels('admin_labels.is_in_affiliate', 'Is In Affiliate') }}
                                                 <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="popover"
                                                     data-bs-placement="right"
                                                     data-bs-content="Enable if this product is available for affiliate marketing."></i>
@@ -543,7 +544,7 @@
                                         </div>
                                         <div>
                                             <label for="is_cod_allowed"
-                                                class="form-label">{{ labels('admin_labels.is_cod_allowed', 'IS COD Allowed') }}?
+                                                class="form-label">{{ labels('admin_labels.is_cod_allowed', 'IS COD Allowed') }}
                                                 <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="popover"
                                                     data-bs-placement="right"
                                                     data-bs-content="Enable if cash on delivery is allowed for this product."></i>
@@ -566,7 +567,7 @@
                                     <div class="d-flex justify-content-between">
                                         <div>
                                             <label for="is_returnable"
-                                                class="form-label">{{ labels('admin_labels.is_returnable', 'IS Returnable') }}?
+                                                class="form-label">{{ labels('admin_labels.is_returnable', 'IS Returnable') }}
                                                 <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="popover"
                                                     data-bs-placement="right"
                                                     data-bs-content="Enable if this product can be returned."></i>
@@ -587,7 +588,7 @@
                                     <div class="d-flex justify-content-between">
                                         <div>
                                             <label for="is_cancelable"
-                                                class="form-label">{{ labels('admin_labels.is_cancelable', 'IS Cancelable') }}?
+                                                class="form-label">{{ labels('admin_labels.is_cancelable', 'IS Cancelable') }}
                                                 <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="popover"
                                                     data-bs-placement="right"
                                                     data-bs-content="Enable if this product can be canceled."></i>
@@ -609,7 +610,7 @@
                             <div class="col-md-6 mt-7 collapse" id='cancelable_till'>
                                 <div class="form-group">
                                     <label for="cancelable_till"
-                                        class="form-label">{{ labels('admin_labels.till_which_status', 'Cancelable Till Which Status') }}?
+                                        class="form-label">{{ labels('admin_labels.till_which_status', 'Cancelable Till Which Status') }}
                                         <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="popover"
                                             data-bs-placement="right"
                                             data-bs-content="Select the status till which the product can be canceled."></i>
@@ -626,7 +627,7 @@
                                     <div class="d-flex justify-content-between">
                                         <div>
                                             <label for="is_attachment_required"
-                                                class="form-label">{{ labels('admin_labels.is_attachment_required', 'IS Attachment Required') }}?
+                                                class="form-label">{{ labels('admin_labels.is_attachment_required', 'IS Attachment Required') }}
                                                 <i class="fa fa-info-circle text-secondary ms-1" data-bs-toggle="popover"
                                                     data-bs-placement="right"
                                                     data-bs-content="Enable if attachment is required for this product."></i>
@@ -990,7 +991,7 @@
                                             <div class="row form-group">
                                                 <div class="col-md-6 d-flex">
                                                     <label for="download_allowed"
-                                                        class="col form-label">{{ labels('admin_labels.is_download_allowed', 'IS Download Allowed') }}?</label>
+                                                        class="col form-label">{{ labels('admin_labels.is_download_allowed', 'IS Download Allowed') }}</label>
                                                     <div class="form-check form-switch">
                                                         <input class="form-check-input" type="checkbox"
                                                             name="download_allowed" id="download_allowed">
@@ -1259,16 +1260,15 @@
                                     <div class="form-check form-switch">
                                         <input class="form-check-input custom_description_prompt_toggle" type="checkbox">
                                         <label class="form-check-label small"
-                                            for="custom_description_prompt_toggle">Custom
-                                            Prompt</label>
+                                            for="custom_description_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                     </div>
                                     <button type="button" class="btn btn-sm btn-outline-primary generate_description">
-                                        Generate with AI
+                                        {{ labels('admin_labels.generate_with_ai', 'Generate with AI') }}
                                     </button>
                                     <button type="button" class="btn btn-secondary btn-sm" data-container="body"
                                         data-bs-toggle="popover" data-bs-placement="top"
                                         data-bs-content="Enter the product name first to generate a description. To improve results, enable the custom prompt option—you can write your own.">
-                                        How It Works?
+                                        {{ labels('admin_labels.how_it_works_question', 'How It Works?') }}
                                     </button>
                                 </div>
 
@@ -1289,17 +1289,16 @@
                                         <input class="form-check-input custom_extra_description_prompt_toggle"
                                             type="checkbox">
                                         <label class="form-check-label small"
-                                            for="custom_extra_description_prompt_toggle">Custom
-                                            Prompt</label>
+                                            for="custom_extra_description_prompt_toggle">{{ labels('admin_labels.custom_prompt_label', 'Custom Prompt') }}</label>
                                     </div>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-primary generate_extra_description">
-                                        Generate with AI
+                                        {{ labels('admin_labels.generate_with_ai', 'Generate with AI') }}
                                     </button>
                                     <button type="button" class="btn btn-secondary btn-sm" data-container="body"
                                         data-bs-toggle="popover" data-bs-placement="top"
                                         data-bs-content="Enter the product name first to generate a description. To improve results, enable the custom prompt option—you can write your own.">
-                                        How It Works?
+                                        {{ labels('admin_labels.how_it_works_question', 'How It Works?') }}
                                     </button>
                                 </div>
 

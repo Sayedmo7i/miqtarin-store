@@ -71,6 +71,7 @@
                                     <tr>
                                         <th data-field="id" data-sortable="true">
                                             {{ labels('admin_labels.id', 'ID') }}
+                                        </th>
                                         <th data-field="order_id" data-disabled="1" data-sortable="true">
                                             {{ labels('admin_labels.order_id', 'Order ID') }}
                                         </th>

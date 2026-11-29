@@ -16074,6 +16074,11 @@ hr {
 /* when change other image zoompro image not showing perfectly  */
 .zoompro {
     height: auto !important;
+    opacity: 1 !important;
+}
+
+.zoomContainer {
+    z-index: 9 !important;
 }
 
 .discount-sup {
