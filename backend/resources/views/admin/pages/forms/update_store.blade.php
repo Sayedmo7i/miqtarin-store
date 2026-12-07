@@ -17,6 +17,7 @@
         $shipping_settings = app(SettingService::class)->getSettings('shipping_method', true);
         $shipping_settings = json_decode($shipping_settings, true);
         $shiprocketEnabled =
+            config('features.show_india_shipping', false) &&
             isset($shipping_settings['shiprocket_shipping_method']) &&
             $shipping_settings['shiprocket_shipping_method'] == 1;
         $decodedName = isset($data->name) ? (json_decode($data->name, true) ?: []) : [];

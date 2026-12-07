@@ -16,6 +16,7 @@
         $shipping_settings = app(SettingService::class)->getSettings('shipping_method', true);
         $shipping_settings = json_decode($shipping_settings, true);
         $shiprocketEnabled =
+            config('features.show_india_shipping', false) &&
             isset($shipping_settings['shiprocket_shipping_method']) &&
             $shipping_settings['shiprocket_shipping_method'] == 1;
     @endphp
@@ -927,7 +928,7 @@
                                                                 data-bs-toggle="popover" data-bs-placement="right"
                                                                 data-bs-content="{{ labels('admin_labels.popover_city_wise_deliverability', 'Enable city-based product deliverability.') }}"></i>
                                                         </label>
-                                                        @if (isset($shipping_settings['shiprocket_shipping_method']) && $shipping_settings['shiprocket_shipping_method'] == 1)
+                                                        @if ($shiprocketEnabled)
                                                             <div class="text-danger small mt-1">
                                                                 {{ labels('admin_labels.shipping_method_disabled_due_to_standard_shipping', '(Disabled because standard shipping is on from shipping method)') }}
                                                             </div>
@@ -937,7 +938,7 @@
                                                         <input class="form-check-input" type="radio"
                                                             id="city_wise_deliverability_switch"
                                                             name="product_deliverability"
-                                                            <?= isset($shipping_settings['shiprocket_shipping_method']) && $shipping_settings['shiprocket_shipping_method'] == 1 ? 'disabled' : '' ?>>
+                                                            <?= $shiprocketEnabled ? 'disabled' : '' ?>>
                                                     </div>
                                                 </div>
                                             </div>

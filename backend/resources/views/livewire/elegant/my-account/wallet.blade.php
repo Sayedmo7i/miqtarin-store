@@ -59,7 +59,7 @@
                                     <input type="number" name="add_amount" id="add_amount" min=1
                                         placeholder="{{ labels('front_messages.write_amount_to_add', 'Write The Amount You Want to Add') }}">
                                     <div class="payment-accordion mt-3">
-                                        @if (isset($payment_method->phonepe_method) && $payment_method->phonepe_method == 1)
+                                        @if (config('features.show_india_gateways', false) && isset($payment_method->phonepe_method) && $payment_method->phonepe_method == 1)
                                             <div class="form-check mb-2 d-flex align-items-center">
                                                 <input class="form-check-input" type="radio" name="payment_method"
                                                     id="phonepe" value="phonepe">
@@ -121,7 +121,7 @@
                                                 </label>
                                             </div>
                                         @endif
-                                        @if (isset($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
+                                        @if (config('features.show_india_gateways', false) && isset($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
                                             <div class="form-check mb-2 d-flex align-items-center">
                                                 <input class="form-check-input" type="radio" name="payment_method"
                                                     id="razorpay-payment" value="razorpay">

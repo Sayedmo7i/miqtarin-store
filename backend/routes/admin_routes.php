@@ -50,6 +50,7 @@ use App\Http\Controllers\Admin\CustomFieldController;
 use App\Http\Controllers\Admin\AffiliateSettingController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\SeoController;
+use App\Http\Controllers\Admin\RegionController;
 
 Route::get('admin/cronjob/settleSellerCommission', [CronJobController::class, 'settleSellerCommission'])->middleware(['demo_restriction'])->middleware('permissions:edit seller');
 Route::get('admin/cronjob/settleCashbackDiscount', [CronJobController::class, 'settleCashbackDiscount'])->middleware(['demo_restriction']);
@@ -1255,6 +1256,19 @@ Route::group(
             // Sitemap & Robots
             Route::get('/sitemap', [SeoController::class, 'sitemapAndRobots'])->name('admin.seo.sitemap')->middleware('permissions:view seo');
             Route::post('/robots', [SeoController::class, 'updateRobotsTxt'])->name('admin.seo.robots.update')->middleware(['demo_restriction'])->middleware('permissions:edit seo');
+        });
+
+        // Store Regions (Regional Multi-Store & Country Switcher)
+        Route::prefix('admin/regions')->name('admin.regions.')->group(function () {
+            Route::get('/', [RegionController::class, 'index'])->name('index');
+            Route::get('/create', [RegionController::class, 'create'])->name('create');
+            Route::post('/', [RegionController::class, 'store'])->name('store')->middleware(['demo_restriction']);
+            Route::get('/{region}/edit', [RegionController::class, 'edit'])->name('edit');
+            Route::put('/{region}', [RegionController::class, 'update'])->name('update')->middleware(['demo_restriction']);
+            Route::delete('/{region}', [RegionController::class, 'destroy'])->name('destroy')->middleware(['demo_restriction']);
+            Route::post('/{region}/toggle-status', [RegionController::class, 'toggleStatus'])->name('toggle_status')->middleware(['demo_restriction']);
+            Route::get('/{region}/products', [RegionController::class, 'products'])->name('products');
+            Route::post('/{region}/products', [RegionController::class, 'updateProducts'])->name('products.update')->middleware(['demo_restriction']);
         });
     }
 

@@ -28,7 +28,8 @@
                 <div class="col-12 col-sm-12 col-md-6 col-lg-4 text-center d-none d-md-block">
                     {{ $settings->app_short_description }}
                 </div>
-                <div class="col-6 col-sm-6 col-md-3 col-lg-4 text-right d-flex align-items-center justify-content-end">
+                <div class="col-6 col-sm-6 col-md-3 col-lg-4 text-right d-flex align-items-center justify-content-end gap-2">
+                    <x-region.switcher />
                     <div wire:ignore class="select-wrap language-picker float-start">
                         @if (count($languages) > 1)
                             <ul class="default-option">
@@ -60,7 +61,9 @@
                         use App\Services\SettingService;
                         $shipping_settings = app(SettingService::class)->getSettings('shipping_method', true);
                         $shipping_settings = json_decode($shipping_settings, true);
-                        $is_shiprocket_enabled = isset($shipping_settings['shiprocket_shipping_method']) && $shipping_settings['shiprocket_shipping_method'] == 1;
+                        $is_shiprocket_enabled = config('features.show_india_shipping', false)
+                            && isset($shipping_settings['shiprocket_shipping_method'])
+                            && $shipping_settings['shiprocket_shipping_method'] == 1;
                     @endphp
                     @if (!$is_shiprocket_enabled)
                         <div class="select-wrap currency-picker float-start">

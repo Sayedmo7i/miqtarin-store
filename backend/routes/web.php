@@ -443,6 +443,8 @@ Route::middleware(['CheckInstallation'])->group(function () {
 
     Route::get('/seller/media/list', [SellerMediaController::class, 'list'])->name('seller.media.list');
 
+    Route::post('/region/switch', [\App\Http\Controllers\RegionController::class, 'switchRegion'])->name('region.switch');
+
     if ($frontEndExists) {
         include_once("front_end_routes.php");
     }

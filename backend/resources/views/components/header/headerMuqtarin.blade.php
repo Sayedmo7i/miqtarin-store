@@ -13,7 +13,9 @@
     $language_code = app(TranslationService::class)->getLanguageCode();
     $shipping_settings = app(SettingService::class)->getSettings('shipping_method', true);
     $shipping_settings = json_decode($shipping_settings, true);
-    $is_shiprocket_enabled = isset($shipping_settings['shiprocket_shipping_method']) && $shipping_settings['shiprocket_shipping_method'] == 1;
+    $is_shiprocket_enabled = config('features.show_india_shipping', false)
+        && isset($shipping_settings['shiprocket_shipping_method'])
+        && $shipping_settings['shiprocket_shipping_method'] == 1;
 @endphp
 <div>
     <input type="hidden" id="store-primary-color" name="store-primary-color"
@@ -39,6 +41,7 @@
                 </div>
             @endif
             <div class="mq-top-strip-controls">
+                <x-region.switcher />
                 <div wire:ignore class="select-wrap language-picker">
                     @if (count($languages) > 1)
                         <ul class="default-option mb-0">

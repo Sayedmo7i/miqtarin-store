@@ -31,13 +31,16 @@
                             <h6 class="alert-heading"><i class="bx bx-info-circle"></i> {{ labels('admin_labels.how_shipping_methods_work', 'How Shipping Methods Work') }}</h6>
                             <ul class="mb-2 ps-3">
                                 <li><strong>{{ labels('admin_labels.local_shipping', 'Local Shipping') }}:</strong> {{ labels('admin_labels.use_your_own_delivery_team', 'Use your own delivery team to fulfill orders') }}</li>
-                                <li><strong>{{ labels('admin_labels.standard_shipping_shiprocket', 'Standard Shipping (Shiprocket)') }}:</strong> {{ labels('admin_labels.use_shiprocket_courier_partners', 'Use Shiprocket\'s courier partners for delivery') }}</li>
+                                @if (config('features.show_india_shipping', false))
+                                    <li><strong>{{ labels('admin_labels.standard_shipping_shiprocket', 'Standard Shipping (Shiprocket)') }}:</strong> {{ labels('admin_labels.use_shiprocket_courier_partners', 'Use Shiprocket\'s courier partners for delivery') }}</li>
+                                @endif
                                 <li><strong>{{ labels('admin_labels.important', 'Important') }}:</strong> {{ labels('admin_labels.only_one_shipping_method', 'You can only enable ONE shipping method at a time') }}</li>
                             </ul>
                             <hr>
                             <p class="mb-0"><small><i class="bx bx-bulb"></i> <strong>{{ labels('admin_labels.tip', 'Tip') }}:</strong> {{ labels('admin_labels.toggle_shipping_method_tip', 'When you toggle one method ON, the other will automatically turn OFF.') }}</small></p>
                         </div>
 
+                        @if (config('features.show_india_shipping', false))
                         <!-- Shiprocket Setup Guide (Initially Hidden) -->
                         <div id="shiprocket_setup_guide" class="alert alert-warning mb-4 d-none" role="alert">
                             <h6 class="alert-heading"><i class="bx bx-rocket"></i> {{ labels('admin_labels.shiprocket_setup_steps', 'Shiprocket Setup Steps') }}</h6>
@@ -65,6 +68,7 @@
                             </ol>
                             <p class="mb-0"><small><i class="bx bx-error-circle"></i> <strong>{{ labels('admin_labels.note', 'Note') }}:</strong> {{ labels('admin_labels.webhook_token_optional', 'Webhook Token is optional and can be added later.') }}</small></p>
                         </div>
+                        @endif
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -85,6 +89,7 @@
                             </div>
                         </div>
 
+                        @if (config('features.show_india_shipping', false))
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -140,6 +145,7 @@
                             </div>
 
                         </div>
+                        @endif
                         <div class="d-flex justify-content-end">
                             <button type="reset"
                                 class="btn mx-2 reset_button">{{ labels('admin_labels.reset', 'Reset') }}</button>

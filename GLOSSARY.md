@@ -43,3 +43,17 @@ _Avoid_: Hardcoded hex codes
 **Semantic Color**:
 A token name defined by its functional purpose in the UI (e.g. `primary`, `successStatusColor`, `errorColor`) rather than its physical hue.
 _Avoid_: Raw color names like `red`, `dark_pink`
+
+## Regional Multi-Store & Feature Flags
+
+**StoreRegion**:
+A configured storefront market (`store_regions` table — e.g., Egypt `EG`, Saudi Arabia `SA`, or Digital Products Store `DIGITAL`) defining localized names, flag emoji, currency code/symbols, exchange rate, default language, and whether shipping addresses are skipped (`is_digital_only`).
+_Avoid_: Country tab, currency zone
+
+**ProductRegionSetting**:
+A per-region product override (`product_region_settings` table) controlling whether a product is visible (`is_visible`) and its optional regional price overrides (`price_override`, `special_price_override`) for a specific `StoreRegion`.
+_Avoid_: Region price hack
+
+**Feature Flag**:
+An environment-backed boolean toggle in `backend/config/features.php` (e.g., `SHOW_INDIA_SHIPPING`, `SHOW_INDIA_GATEWAYS`) that hides region-specific integrations from the UI without deleting underlying backend code.
+_Avoid_: Commenting out code, deleting legacy integrations
