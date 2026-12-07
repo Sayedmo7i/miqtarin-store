@@ -72,6 +72,9 @@ class Details extends Component
             $currency_symbol = $currency[0]->symbol;
         }
         $tracking_data = OrderTracking::where('order_id', $order_id)->get();
+        $bosta_shipment = \Illuminate\Support\Facades\Schema::hasTable('bosta_shipments')
+            ? \App\Models\BostaShipment::where('order_id', $order_id)->latest('id')->first()
+            : null;
         // dd(($tracking_data));
         // dd($user_orders_transaction_data);
         return view('livewire.' . config('constants.theme') . '.orders.details', [
@@ -80,6 +83,7 @@ class Details extends Component
             'order_transaction' => $user_orders_transaction_data,
             'currency_symbol' => $currency_symbol,
             'tracking_data' => $tracking_data,
+            'bosta_shipment' => $bosta_shipment,
         ])->title("Orders Detail |");
     }
 

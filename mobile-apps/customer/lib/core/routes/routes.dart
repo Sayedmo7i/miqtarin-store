@@ -54,6 +54,7 @@ import '../../ui/profile/settings/screens/settingScreen.dart';
 import '../../ui/profile/termsAndPolicyScreen.dart';
 import '../../ui/profile/transaction/screens/transactionScreen.dart';
 import '../../ui/profile/transaction/screens/walletScreen.dart';
+import '../../screens/orders/tracking_screen.dart';
 
 class Routes {
   static String mainScreen = "/main";
@@ -84,6 +85,7 @@ class Routes {
   static String mapScreen = "/map";
   static String promoCodeScreen = "/promoCode";
   static String orderDetailsScreen = "/orderDetails";
+  static String bostaTrackingScreen = "/bostaTracking";
   static String productDetailsScreen = "/productDetails";
   static String favoriteScreen = "/favorite";
   static String addMoneyScreen = "/addMoney";
@@ -190,6 +192,10 @@ class Routes {
     GetPage(
       name: orderDetailsScreen,
       page: () => OrderDetailScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: bostaTrackingScreen,
+      page: () => BostaTrackingScreen.getRouteInstance(),
     ),
     GetPage(
       name: productDetailsScreen,

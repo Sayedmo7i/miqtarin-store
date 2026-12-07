@@ -25,7 +25,7 @@
             // Active Section Flags
             $isDashboardActive = Request::is('admin/home') || Request::is('admin/home/*');
             $isStoresActive = Request::is('admin/stores') || Request::is('admin/stores/*') || Request::is('admin/store/custom_fields*');
-            $isOrdersActive = Request::is('admin/orders') || Request::is('admin/orders*') || Request::is('admin/order_items*');
+            $isOrdersActive = Request::is('admin/orders') || Request::is('admin/orders*') || Request::is('admin/order_items*') || Request::is('admin/shipping/bosta*') || Request::is('admin/fulfillment/flextock*');
             $isCategoriesActive = Request::is('admin/categories') || Request::is('admin/categories/*') || Request::is('categories/bulk_upload');
             $isManageActive = $isOrdersActive || $isCategoriesActive || Request::is('admin/manage_stock*') || Request::is('admin/manage_combo_stock*');
             $isBrandActive = Request::is('admin/brands') || Request::is('admin/brands/*');
@@ -170,6 +170,16 @@
                                         <li class="nav-item {{ Request::is('admin/orders/order_tracking') ? 'active' : '' }}">
                                             <a class="nav-link {{ Request::is('admin/orders/order_tracking') ? 'active' : '' }}" href="{{ route('admin.orders.order_tracking') }}">
                                                 <span class="nav-link-text">{{ labels('admin_labels.order_tracking', 'Order Tracking') }}</span>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item {{ Request::is('admin/shipping/bosta*') ? 'active' : '' }}">
+                                            <a class="nav-link {{ Request::is('admin/shipping/bosta*') ? 'active' : '' }}" href="{{ route('admin.shipping.bosta.index') }}">
+                                                <span class="nav-link-text">{{ labels('admin_labels.bosta_shipments', 'Bosta Shipments') }}</span>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item {{ Request::is('admin/fulfillment/flextock*') ? 'active' : '' }}">
+                                            <a class="nav-link {{ Request::is('admin/fulfillment/flextock*') ? 'active' : '' }}" href="{{ route('admin.fulfillment.flextock.index') }}">
+                                                <span class="nav-link-text">{{ labels('admin_labels.flextock_fulfillment', 'Flextock Fulfillment') }}</span>
                                             </a>
                                         </li>
                                     </ul>

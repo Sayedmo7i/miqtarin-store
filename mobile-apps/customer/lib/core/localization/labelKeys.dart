@@ -624,3 +624,12 @@ const String deliveryInDaysKey = "delivery_in_days";
 const String shareThisBlogKey = "share_this_blog";
 
 const String notDelierableErrorMessageKey = "not_delierable_error_message";
+const String bostaLiveTrackingKey = "bosta_live_tracking";
+const String currentCityKey = "current_city";
+const String estimatedDeliveryKey = "estimated_delivery";
+const String refreshTrackingKey = "refresh_tracking";
+const String codDueOnDeliveryKey = "cod_due_on_delivery";
+const String codCollectedKey = "cod_collected";
+const String shipmentTimelineKey = "shipment_timeline";
+const String noTrackingEventsYetKey = "no_tracking_events_yet";
+const String trackShipmentKey = "track_shipment";

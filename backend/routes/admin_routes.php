@@ -50,6 +50,8 @@ use App\Http\Controllers\Admin\CustomFieldController;
 use App\Http\Controllers\Admin\AffiliateSettingController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\SeoController;
+use App\Http\Controllers\Fulfillment\FlextockController;
+use App\Http\Controllers\Shipping\BostaController;
 
 Route::get('admin/cronjob/settleSellerCommission', [CronJobController::class, 'settleSellerCommission'])->middleware(['demo_restriction'])->middleware('permissions:edit seller');
 Route::get('admin/cronjob/settleCashbackDiscount', [CronJobController::class, 'settleCashbackDiscount'])->middleware(['demo_restriction']);
@@ -193,6 +195,8 @@ Route::group(
             Route::get("settings/shipping_settings", [SettingController::class, 'shippingSettings'])->name('shipping_settings');
 
             Route::post("settings/shipping_settings", [SettingController::class, 'storeShippingSettings'])->name('shipping_settings.store')->middleware(['demo_restriction'])->middleware('permissions:edit shipping_method_setting');
+            Route::post("settings/shipping_settings/bosta", [SettingController::class, 'storeBostaSettings'])->name('admin.shipping.bosta.settings')->middleware(['demo_restriction'])->middleware('permissions:edit shipping_method_setting');
+            Route::post("settings/shipping_settings/flextock", [SettingController::class, 'storeFlextockSettings'])->name('admin.fulfillment.flextock.settings')->middleware(['demo_restriction'])->middleware('permissions:edit shipping_method_setting');
 
             Route::get("settings/time_slot_settings", [SettingController::class, 'timeSlotSettings'])->name('time_slot_settings');
 
@@ -1255,6 +1259,23 @@ Route::group(
             // Sitemap & Robots
             Route::get('/sitemap', [SeoController::class, 'sitemapAndRobots'])->name('admin.seo.sitemap')->middleware('permissions:view seo');
             Route::post('/robots', [SeoController::class, 'updateRobotsTxt'])->name('admin.seo.robots.update')->middleware(['demo_restriction'])->middleware('permissions:edit seo');
+        });
+
+        // Bosta Shipping (Egypt) Management
+        Route::prefix('admin/shipping/bosta')->group(function () {
+            Route::get('/', [BostaController::class, 'index'])->name('admin.shipping.bosta.index');
+            Route::get('/list', [BostaController::class, 'list'])->name('admin.shipping.bosta.list');
+        });
+
+        // Flextock Fulfillment & Warehouse Inventory Management
+        Route::prefix('admin/fulfillment/flextock')->group(function () {
+            Route::get('/', [FlextockController::class, 'dashboard'])->name('admin.fulfillment.flextock.index');
+            Route::post('/sync-product/{product}', [FlextockController::class, 'syncProduct'])->name('admin.fulfillment.flextock.sync_product')->middleware(['demo_restriction']);
+            Route::post('/sync-all', [FlextockController::class, 'syncAll'])->name('admin.fulfillment.flextock.sync_all')->middleware(['demo_restriction']);
+            Route::post('/pull-inventory', [FlextockController::class, 'pullInventory'])->name('admin.fulfillment.flextock.pull_inventory')->middleware(['demo_restriction']);
+            Route::post('/orders/{order}', [FlextockController::class, 'createOrder'])->name('admin.fulfillment.flextock.create_order')->middleware(['demo_restriction']);
+            Route::post('/orders/{flextockOrderId}/cancel', [FlextockController::class, 'cancelOrder'])->name('admin.fulfillment.flextock.cancel_order')->middleware(['demo_restriction']);
+            Route::get('/orders/{flextockOrderId}/track', [FlextockController::class, 'trackOrder'])->name('admin.fulfillment.flextock.track_order');
         });
     }
 

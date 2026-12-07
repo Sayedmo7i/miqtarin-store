@@ -671,6 +671,19 @@ class OrderService
             \Log::info("Mail Debug: Checking status for mail trigger: '$status'");
             if ($status !== 'awaiting' && $status !== 'Awaiting') {
                 $this->sendOrderInvoiceMail($order_id);
+
+                try {
+                    $placedOrder = Order::find($order_id);
+                    $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                    if ($placedOrder && $flextockService->isConfigured() && $flextockService->shouldAutoFulfillOrder($placedOrder)) {
+                        $flextockService->createFulfillmentOrder($placedOrder);
+                    }
+                } catch (\Throwable $e) {
+                    \Log::warning('Flextock auto-fulfillment skipped/failed on placeOrder', [
+                        'order_id' => $order_id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
 
             app(CartService::class)->removeFromCart($data);

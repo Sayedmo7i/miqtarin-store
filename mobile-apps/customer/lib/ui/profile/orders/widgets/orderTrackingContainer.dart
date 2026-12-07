@@ -1,7 +1,9 @@
 import 'package:eshop_plus/commons/widgets/customDefaultContainer.dart';
+import 'package:eshop_plus/commons/widgets/customRoundedButton.dart';
 import 'package:eshop_plus/commons/widgets/customTextContainer.dart';
 import 'package:eshop_plus/core/constants/themeConstants.dart';
 import 'package:eshop_plus/core/localization/labelKeys.dart';
+import 'package:eshop_plus/core/routes/routes.dart';
 import 'package:eshop_plus/core/theme/colors.dart';
 import 'package:eshop_plus/ui/profile/orders/models/order.dart';
 import 'package:eshop_plus/utils/designConfig.dart';
@@ -54,6 +56,11 @@ class OrderTrackingContainer extends StatelessWidget {
   }
 
   buildOrderTracking(BuildContext context, OrderItems orderItem) {
+    final bool isBostaCourier =
+        (orderItem.courierAgency?.toLowerCase().contains('bosta') ?? false) ||
+        (order.courierAgency?.toLowerCase().contains('bosta') ?? false) ||
+        ((orderItem.url?.toLowerCase().contains('bosta') ?? false));
+
     return Column(
       children: [
         Container(
@@ -93,6 +100,31 @@ class OrderTrackingContainer extends StatelessWidget {
                   onTap: () {
                     Utils.launchURL(orderItem.url!);
                   },
+                ),
+              if (isBostaCourier && order.id != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    appContentHorizontalPadding,
+                    12,
+                    appContentHorizontalPadding,
+                    4,
+                  ),
+                  child: CustomRoundedButton(
+                    widthPercentage: 1.0,
+                    buttonTitle: bostaLiveTrackingKey,
+                    showBorder: false,
+                    backgroundColor: primaryColor,
+                    onTap: () {
+                      Utils.navigateToScreen(
+                        context,
+                        Routes.bostaTrackingScreen,
+                        arguments: {
+                          'orderId': order.id,
+                          'trackingNumber': orderItem.trackingId,
+                        },
+                      );
+                    },
+                  ),
                 ),
             ],
           ),

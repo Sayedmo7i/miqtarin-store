@@ -25,5 +25,7 @@ class VerifyCsrfToken extends Middleware
         "admin/webhook/razorpay_webhook",
 
         'admin/webhook/phonepe_webhook',
+        'shipping/bosta/webhook',
+        'fulfillment/flextock/webhook',
     ];
 }

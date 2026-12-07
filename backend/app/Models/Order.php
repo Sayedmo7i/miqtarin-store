@@ -50,6 +50,27 @@ class Order extends Model
     {
         return $this->belongsTo(Address::class, 'address_id');
     }
+
+    public function bostaShipments()
+    {
+        return $this->hasMany(BostaShipment::class);
+    }
+
+    public function bostaShipment()
+    {
+        return $this->hasOne(BostaShipment::class)->latestOfMany();
+    }
+
+    public function flextockOrders()
+    {
+        return $this->hasMany(FlextockOrder::class);
+    }
+
+    public function flextockOrder()
+    {
+        return $this->hasOne(FlextockOrder::class)->latestOfMany();
+    }
+
     protected function serializeDate(\DateTimeInterface $date)
     {
         return $date->format('Y-m-d H:i:s'); 

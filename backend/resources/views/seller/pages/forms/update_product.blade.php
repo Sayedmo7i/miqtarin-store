@@ -660,6 +660,25 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="col-md-6 mt-7">
+                                    <div class="form-group">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <label for="fulfilled_by_flextock"
+                                                    class="form-label">{{ labels('admin_labels.fulfilled_by_flextock', 'Fulfilled by Flextock') }}</label>
+                                                <small class="d-block text-muted">{{ labels('admin_labels.fulfilled_by_flextock_hint', 'Enable automatic warehouse fulfillment and inventory sync with Flextock.') }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center">
+                                                <label for="fulfilled_by_flextock" class="me-6 text-muted">[{{ labels('admin_labels.enable_disable', 'Enable/Disable') }}]</label>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="fulfilled_by_flextock"
+                                                        name="fulfilled_by_flextock"
+                                                        {{ !empty($data->fulfilled_by_flextock) ? 'checked' : '' }}>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mt-7 ">
