@@ -54,4 +54,13 @@ return array (
   'cancelable_till_received' => 'Until Order Received',
   'cancelable_till_processed' => 'Before Processing',
   'cancelable_till_shipped' => 'Before Shipping',
+  'ai_assistant' => 'AI Assistant',
+  'ai_assistant_title' => 'MUQTARIN AI Shopping Assistant',
+  'ai_assistant_placeholder' => 'Ask about products, prices, shipping, or returns...',
+  'ai_assistant_send' => 'Send',
+  'ai_assistant_clear' => 'Clear Chat',
+  'ai_assistant_order_now' => 'Order Now',
+  'ai_dialect_msa' => 'Modern Standard Arabic',
+  'ai_dialect_egyptian' => 'Egyptian',
+  'ai_dialect_gulf' => 'Gulf',
 );

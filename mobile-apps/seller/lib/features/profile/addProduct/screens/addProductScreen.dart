@@ -26,6 +26,9 @@ import '../repositories/attributeRepository.dart';
 import 'package:eshopplus_seller/core/api/apiEndPoints.dart';
 import 'package:eshopplus_seller/core/constants/themeConstants.dart';
 import 'package:eshopplus_seller/core/localization/labelKeys.dart';
+import 'package:eshopplus_seller/core/routes/routes.dart';
+import 'package:eshopplus_seller/core/theme/colors.dart';
+import 'package:eshopplus_seller/screens/products/models/magic_input_result.dart';
 import '../../../../utils/utils.dart';
 import '../../../../commons/widgets/customAppbar.dart';
 import '../../../../commons/widgets/customBottomButtonContainer.dart';
@@ -274,6 +277,108 @@ class _AddProductScreenState extends State<AddProductScreen>
     super.dispose();
   }
 
+  Future<void> _openMagicInput() async {
+    final result = await Get.toNamed(Routes.magicInputScreen);
+    if (result is MagicInputResult && mounted) {
+      _applyMagicInputResult(result);
+    }
+  }
+
+  void _applyMagicInputResult(MagicInputResult result) {
+    final nameEn = result.stringField('name_en');
+    final nameAr = result.stringField('name_ar');
+    final shortEn = result.stringField('short_description_en');
+    final shortAr = result.stringField('short_description_ar');
+
+    if (nameEn.isNotEmpty) {
+      nameControllers['en']?.text = nameEn;
+      controllers[productNameKey]?.text = nameEn;
+    } else if (nameAr.isNotEmpty) {
+      nameControllers['en']?.text = nameAr;
+      controllers[productNameKey]?.text = nameAr;
+    }
+    if (nameAr.isNotEmpty) {
+      nameControllers['ar']?.text = nameAr;
+    }
+
+    if (shortEn.isNotEmpty) {
+      descControllers['en']?.text = shortEn;
+      controllers[productSortDesKey]?.text = shortEn;
+    } else if (shortAr.isNotEmpty) {
+      descControllers['en']?.text = shortAr;
+      controllers[productSortDesKey]?.text = shortAr;
+    }
+    if (shortAr.isNotEmpty) {
+      descControllers['ar']?.text = shortAr;
+    }
+
+    final description = result.stringField('description');
+    if (description.isNotEmpty) {
+      controllers[descriptionKey]?.text = description;
+    }
+
+    final extraDescription = result.stringField('extra_description');
+    if (extraDescription.isNotEmpty && controllers.containsKey(extraDescKey)) {
+      controllers[extraDescKey]?.text = extraDescription;
+    }
+
+    final tags = result.stringField('tags');
+    if (tags.isNotEmpty) {
+      controllers[tagsKey]?.text = tags;
+      taglist
+        ..clear()
+        ..addAll(
+          tags
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty),
+        );
+    }
+
+    final price = result.numericField('price');
+    if (price.isNotEmpty) {
+      controllers[priceKey]?.text = price;
+    }
+
+    final specialPrice = result.numericField('special_price');
+    if (specialPrice.isNotEmpty) {
+      controllers[specialPriceKey]?.text = specialPrice;
+    }
+
+    final stock = result.numericField('stock');
+    if (stock.isNotEmpty) {
+      controllers[totalStockKey]?.text = stock;
+      controllers[enableStockManagementKey]?.text = '1';
+    }
+
+    final sku = result.stringField('sku');
+    if (sku.isNotEmpty) {
+      controllers[SKUKey]?.text = sku;
+    }
+
+    final weight = result.numericField('weight');
+    if (weight.isNotEmpty) {
+      controllers[weightKey]?.text = weight;
+    }
+    final height = result.numericField('height');
+    if (height.isNotEmpty) {
+      controllers[heightKey]?.text = height;
+    }
+    final breadth = result.numericField('breadth');
+    if (breadth.isNotEmpty) {
+      controllers[breadthKey]?.text = breadth;
+    }
+    final length = result.numericField('length');
+    if (length.isNotEmpty) {
+      controllers[lengthKey]?.text = length;
+    }
+
+    setState(() {});
+    Utils.showSnackBar(
+      message: 'تمت تعبئة بيانات المنتج. يرجى اختيار التصنيف والصورة الرئيسية.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -301,6 +406,13 @@ class _AddProductScreenState extends State<AddProductScreen>
         appBar: CustomAppbar(
           titleKey: widget.product != null ? editProductKey : addNewProductKey,
           onBackButtonTap: back,
+          trailingWidget: !isAddEditComboProduct
+              ? IconButton(
+                  tooltip: 'الإدخال السحري',
+                  icon: Icon(Icons.auto_awesome_rounded, color: primaryColor),
+                  onPressed: _openMagicInput,
+                )
+              : null,
         ),
         body: Stack(
           children: [
@@ -438,6 +550,7 @@ class _AddProductScreenState extends State<AddProductScreen>
                             focusNodes: focusNodes,
                             product: widget.product,
                             changeProductType: () {},
+                            onMagicInputTap: _openMagicInput,
                           )
                         : _currentStep == 2
                         ? ProductPage2(

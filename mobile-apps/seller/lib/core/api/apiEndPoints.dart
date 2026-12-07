@@ -103,6 +103,9 @@ class ApiURL {
   static String generateInvoice = "${databaseUrl}generate_invoice";
   static String sendPickupRequest = "${databaseUrl}send_pickup_request";
 
+  // AI Magic Product Input
+  static String aiMagicProductFill = "${databaseUrl}v1/ai/magic-product-fill";
+
   ///=====*** form keys=====
   static String passwordApiKey = 'password';
   static String mobileApiKey = 'mobile';

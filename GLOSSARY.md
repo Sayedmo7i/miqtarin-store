@@ -43,3 +43,18 @@ _Avoid_: Hardcoded hex codes
 **Semantic Color**:
 A token name defined by its functional purpose in the UI (e.g. `primary`, `successStatusColor`, `errorColor`) rather than its physical hue.
 _Avoid_: Raw color names like `red`, `dark_pink`
+
+## AI & Smart Catalog
+
+**AI Shopping Assistant (المساعد الذكي)**:
+The customer-facing Arabic conversational assistant powered by configurable LLM providers (with local Arabic heuristic fallback), intent classification, catalog product search, dialect adaptation (MSA, Egyptian, Gulf), and prompt-injection/PII security shielding.
+_Avoid_: Chatbot widget, generic bot
+
+**Magic Product Input (الإدخال السحري للمنتج)**:
+The Seller and Admin catalog extraction tool that parses unstructured Arabic or English supplier text into structured product fields (`name`, `short_description`, `description`, `price`, `special_price`, `stock`, `sku`, dimensions, warranty, SEO tags) with a Smart Audit review.
+_Avoid_: Auto-fill scraper
+
+**Smart Audit (التدقيق الذكي)**:
+The validation summary returned with Magic Product Input showing automatically populated fields (`filled_fields`), fields requiring manual entry or review (`missing_fields`), and overall completion percentage (`completion_percent`).
+_Avoid_: Field log
+

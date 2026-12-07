@@ -17,6 +17,7 @@
         ['label' => labels('admin_labels.add_product', 'Add Product')],
     ]" />
     <div class="">
+        <x-ai.magic-product-input :endpoint="route('seller.ai.magic_product_fill')" />
         <form class="" action="{{ route('seller_products.store') }}" enctype="multipart/form-data" method="POST"
             id="save-product">
             @php

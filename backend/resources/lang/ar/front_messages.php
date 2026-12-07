@@ -760,4 +760,13 @@ return array (
   'cancelable_till_received' => 'عند استلام الطلب',
   'cancelable_till_processed' => 'قبل تجهيز الطلب',
   'cancelable_till_shipped' => 'قبل شحن الطلب',
+  'ai_assistant' => 'المساعد الذكي',
+  'ai_assistant_title' => 'مساعد التسوق الذكي — مقترن ستور',
+  'ai_assistant_placeholder' => 'اسأل عن منتج، سعر، شحن، أو سياسة الإرجاع...',
+  'ai_assistant_send' => 'إرسال',
+  'ai_assistant_clear' => 'مسح المحادثة',
+  'ai_assistant_order_now' => 'اطلب الآن',
+  'ai_dialect_msa' => 'فصحى',
+  'ai_dialect_egyptian' => 'مصري',
+  'ai_dialect_gulf' => 'خليجي',
 );

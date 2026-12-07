@@ -428,10 +428,10 @@ Route::middleware(['CheckInstallation'])->group(function () {
 
     Route::group(['middleware' => ['auth']], function () {
         // Routes that only admins can access
-        include_once("admin_routes.php");
-        include_once("seller_routes.php");
-        include_once("delivery_boy_routes.php");
-        include_once("affiliate_routes.php");
+        include("admin_routes.php");
+        include("seller_routes.php");
+        include("delivery_boy_routes.php");
+        include("affiliate_routes.php");
     });
 
     Route::get('admin/media/image', [MediaController::class, 'dynamic_image'])->name('admin.dynamic_image');
@@ -444,7 +444,7 @@ Route::middleware(['CheckInstallation'])->group(function () {
     Route::get('/seller/media/list', [SellerMediaController::class, 'list'])->name('seller.media.list');
 
     if ($frontEndExists) {
-        include_once("front_end_routes.php");
+        include("front_end_routes.php");
     }
 
     //webhook route

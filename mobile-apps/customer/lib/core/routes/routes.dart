@@ -1,3 +1,4 @@
+import 'package:eshop_plus/screens/ai_assistant/ai_assistant_screen.dart';
 import 'package:eshop_plus/ui/auth/screens/createAccountScreen.dart';
 import 'package:eshop_plus/ui/blog/screens/blogDetailScreen.dart';
 import 'package:eshop_plus/ui/blog/screens/blogListScreen.dart';
@@ -110,6 +111,7 @@ class Routes {
   static String chatScreen = "/chat";
   static String blogListScreen = "/blogList";
   static String blogDetailScreen = "/blogDetail";
+  static String aiAssistantScreen = "/aiAssistant";
 
   static String currentRoute = splashScreen;
   static String previousRoute = splashScreen;
@@ -285,6 +287,10 @@ class Routes {
     GetPage(
       name: blogDetailScreen,
       page: () => BlogDetailScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: aiAssistantScreen,
+      page: () => AiAssistantScreen.getRouteInstance(),
     ),
   ];
 }
