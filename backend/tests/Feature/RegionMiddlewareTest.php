@@ -94,9 +94,11 @@ class RegionMiddlewareTest extends TestCase
 
     public function test_web_region_switch_endpoint_sets_session_and_cookie(): void
     {
-        $response = $this->postJson(route('region.switch'), [
-            'country_code' => 'SA',
-        ]);
+        $response = $this->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
+            ->postJson(route('region.switch'), [
+                'country_code' => 'SA',
+            ]);
 
         $response->assertOk()
             ->assertJson([
@@ -115,9 +117,11 @@ class RegionMiddlewareTest extends TestCase
 
     public function test_web_region_switch_rejects_unknown_region(): void
     {
-        $response = $this->postJson(route('region.switch'), [
-            'country_code' => 'UNKNOWN',
-        ]);
+        $response = $this->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
+            ->postJson(route('region.switch'), [
+                'country_code' => 'UNKNOWN',
+            ]);
 
         $response->assertStatus(422)
             ->assertJson(['error' => true]);
