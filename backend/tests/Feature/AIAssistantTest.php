@@ -424,7 +424,9 @@ class AIAssistantTest extends TestCase
             'active' => 1,
         ]);
 
-        $this->actingAs($admin);
+        $this->actingAs($admin)
+            ->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token');
 
         $updateRes = $this->postJson('/admin/ai/assistant-settings', [
             'provider' => 'openai',
@@ -449,11 +451,13 @@ class AIAssistantTest extends TestCase
         $this->assertTrue($config->hasConfiguredApiKey());
 
         // Simulator tests draft config without writing chat history
-        $simRes = $this->postJson('/admin/ai/assistant-settings/simulate', [
-            'message' => 'أهلاً',
-            'dialect' => 'egyptian',
-            'promotions_text' => 'خصم خاص 20%',
-        ]);
+        $simRes = $this->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
+            ->postJson('/admin/ai/assistant-settings/simulate', [
+                'message' => 'أهلاً',
+                'dialect' => 'egyptian',
+                'promotions_text' => 'خصم خاص 20%',
+            ]);
 
         $simRes->assertStatus(200)
             ->assertJsonPath('error', false)
@@ -487,6 +491,8 @@ class AIAssistantTest extends TestCase
 
         // Seller Web route
         $this->actingAs($seller)
+            ->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
             ->postJson('/seller/ai/magic-product-fill', [
                 'raw_text' => "حقيبة ظهر مقاومة للماء\nالسعر: 650 جنيه\nالكمية: 20",
             ])
@@ -501,6 +507,8 @@ class AIAssistantTest extends TestCase
             'active' => 1,
         ]);
         $this->actingAs($admin)
+            ->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
             ->postJson('/admin/ai/magic-product-fill', [
                 'raw_text' => "مكبر صوت لاسلكي\nالسعر: 1200 جنيه\nالكمية: 8",
             ])
