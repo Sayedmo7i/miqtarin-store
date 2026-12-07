@@ -354,10 +354,16 @@
                             <span class="text-muted ms-1">#{{ $order_detls[0]->txn_id }}</span>
                         </div>
                     @endif
-                    <div class="d-flex mt-2 align-items-center">
+                    <div class="d-flex mt-2 align-items-center flex-wrap">
                         <span>{{ labels('admin_labels.payment_method', 'Payment Method') }}:</span>
-                        <span
-                            class="text-muted ms-1">{{ ucfirst(str_replace('_', ' ', $order_detls[0]->payment_method)) }}</span>
+                        <span class="text-muted ms-1">
+                            @if (isset($orderModel) && $orderModel?->manualPaymentMethod)
+                                {{ $orderModel->manualPaymentMethod->name_en ?: $orderModel->manualPaymentMethod->name_ar }}
+                                <small class="text-muted">({{ $order_detls[0]->payment_method }})</small>
+                            @else
+                                {{ ucfirst(str_replace('_', ' ', $order_detls[0]->payment_method)) }}
+                            @endif
+                        </span>
                         @if (isset($transaction_search_res) && !empty($transaction_search_res))
                             <a href="javascript:void(0)" class="edit_transaction btn active ms-5"
                                 title="{{ labels('admin_labels.title_update_bank_transfer_status', 'Update bank transfer receipt status') }}"
@@ -369,8 +375,93 @@
                                 <i class='bx bxs-pencil me-1'></i>{{ labels('admin_labels.edit', 'Edit') }}
                             </a>
                         @endif
-
                     </div>
+
+                    @if (isset($orderModel) && !empty($orderModel->gateway_session_id))
+                        <div class="d-flex mt-2">
+                            <span>{{ labels('admin_labels.gateway_session_id', 'Gateway Session') }}:</span>
+                            <span class="text-muted ms-1 text-break">{{ $orderModel->gateway_session_id }}</span>
+                        </div>
+                    @endif
+                    @if (isset($orderModel) && !empty($orderModel->gateway_payment_id))
+                        <div class="d-flex mt-2">
+                            <span>{{ labels('admin_labels.gateway_payment_id', 'Gateway Payment') }}:</span>
+                            <span class="text-muted ms-1 text-break">{{ $orderModel->gateway_payment_id }}</span>
+                        </div>
+                    @endif
+
+                    @if (isset($orderModel) && ($orderModel->manual_payment_method_id || !empty($orderModel->payment_reference_number) || !empty($orderModel->payment_receipt_path)))
+                        <div class="border-top mt-3 pt-2">
+                            <div class="fw-semibold mb-1">{{ labels('admin_labels.manual_payment_details', 'Manual Payment Details') }}</div>
+                            @if (!empty($orderModel->payment_reference_number))
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span>{{ labels('admin_labels.reference_number', 'Reference #') }}:</span>
+                                    <span class="fw-semibold">{{ $orderModel->payment_reference_number }}</span>
+                                </div>
+                            @endif
+                            @if (!empty($orderModel->payment_receipt_path))
+                                @php
+                                    $receiptUrl = str_starts_with($orderModel->payment_receipt_path, 'http')
+                                        ? $orderModel->payment_receipt_path
+                                        : asset('storage/' . ltrim($orderModel->payment_receipt_path, '/'));
+                                    $isPdfReceipt = str_ends_with(strtolower($orderModel->payment_receipt_path), '.pdf');
+                                @endphp
+                                <div class="mt-2">
+                                    <div class="small mb-1">{{ labels('admin_labels.payment_receipt', 'Payment Receipt') }}:</div>
+                                    @if ($isPdfReceipt)
+                                        <a href="{{ $receiptUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                            <i class="bx bxs-file-pdf me-1"></i>{{ labels('admin_labels.view_receipt_pdf', 'View Receipt PDF') }}
+                                        </a>
+                                    @else
+                                        <a href="{{ $receiptUrl }}" target="_blank" rel="noopener" class="d-inline-block">
+                                            <img src="{{ $receiptUrl }}" alt="Payment Receipt" class="img-thumbnail" style="max-height: 120px;">
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if (isset($orderModel) && (float) $orderModel->deposit_amount > 0)
+                        <div class="border-top mt-3 pt-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold">{{ labels('admin_labels.deposit_earnest_money', 'Deposit (Earnest Money)') }}</span>
+                                @if ($orderModel->deposit_paid)
+                                    <span class="badge bg-success">{{ labels('admin_labels.paid', 'Paid') }}</span>
+                                @else
+                                    <span class="badge bg-warning text-dark">{{ labels('admin_labels.pending_status', 'Pending') }}</span>
+                                @endif
+                            </div>
+                            <div class="d-flex justify-content-between small">
+                                <span>{{ labels('admin_labels.deposit_amount', 'Deposit Paid Online') }}:</span>
+                                <span class="fw-semibold">{{ app(CurrencyService::class)->formateCurrency(formatePriceDecimal($orderModel->deposit_amount)) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between small mt-1">
+                                <span>{{ labels('admin_labels.remaining_cod_amount', 'Remaining COD on Delivery') }}:</span>
+                                <span class="fw-semibold">{{ app(CurrencyService::class)->formateCurrency(formatePriceDecimal($orderModel->remaining_cod_amount)) }}</span>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if (isset($orderModel) && ($orderModel->is_split_order || !empty($orderModel->split_group_id)))
+                        <div class="alert alert-info mt-3 mb-0 p-2 small">
+                            <div class="fw-semibold">{{ labels('admin_labels.split_order', 'Split Order Group') }}</div>
+                            <div>Group ID: <code>{{ $orderModel->split_group_id }}</code></div>
+                            @if (!empty($orderModel->split_reason))
+                                <div>Reason: {{ ucfirst(str_replace('_', ' ', $orderModel->split_reason)) }}</div>
+                            @endif
+                            @if (isset($siblingOrders) && $siblingOrders->isNotEmpty())
+                                <div class="mt-1">
+                                    <span>{{ labels('admin_labels.sibling_orders', 'Related Shipments') }}:</span>
+                                    @foreach ($siblingOrders as $sibling)
+                                        <a href="{{ route('admin.orders.edit', $sibling->id) }}" class="badge bg-primary text-decoration-none me-1">
+                                            #{{ $sibling->id }} ({{ $sibling->payment_method }})
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                     @if (!empty($bank_transfer))
                         <table class="table">
                             <th></th>

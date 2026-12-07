@@ -57,3 +57,29 @@ _Avoid_: Region price hack
 **Feature Flag**:
 An environment-backed boolean toggle in `backend/config/features.php` (e.g., `SHOW_INDIA_SHIPPING`, `SHOW_INDIA_GATEWAYS`) that hides region-specific integrations from the UI without deleting underlying backend code.
 _Avoid_: Commenting out code, deleting legacy integrations
+
+## Payments & Checkout
+
+**BNPL (Buy Now Pay Later)**:
+Interest-free 4-installment payment gateways (**Tabby** and **Tamara**) supporting server-side checkout session initiation, in-app WebView/redirect completion, fail-closed HMAC/JWT webhook verification, and gateway refunds.
+_Avoid_: Deferred COD, post-paid invoice
+
+**Manual Payment Method**:
+An admin-configured offline/transfer payment channel (`PaymentMethod` model, e.g., InstaPay, Vodafone Cash, Orange Cash, Bank Transfer, QR wallets) with bilingual labels, transfer instructions, QR code image, and configurable reference number or receipt proof requirements.
+_Avoid_: Unstructured bank transfer note
+
+**Product Payment Policy**:
+Per-product payment restrictions (`allowed_payment_methods`, `online_only`, and `cod_allowed`) enforced across storefront, API, and checkout to restrict or permit COD, BNPL, card, wallet, or manual transfer channels per item.
+_Avoid_: Global-only gateway toggle
+
+**Deposit Policy (عربون)**:
+A per-product partial prepayment rule (`requires_deposit`, `deposit_type` [`fixed`/`percentage`], `deposit_amount`) requiring customers choosing COD to prepay the deposit online (leaving `remaining_cod_amount` to be collected on delivery).
+_Avoid_: Partial refund, Split card charge
+
+**Smart Cart Splitting**:
+Automatic partitioning of a cart by `CartSplitterService` into compatible shipment groups when products have incompatible payment policies (disjoint `allowed_payment_methods` or mixed online+deposit vs normal rules), creating linked orders under one `split_group_id` inside an atomic database transaction with per-shipment payment selectors.
+_Avoid_: Multi-cart checkout
+
+**Payment Webhook Event**:
+An idempotency and audit record (`PaymentWebhookEvent`) keyed by `(gateway, event_id)` ensuring duplicate gateway callbacks never double-mark orders paid or re-credit transactions.
+_Avoid_: Unlogged callback

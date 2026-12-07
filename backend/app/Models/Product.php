@@ -65,6 +65,21 @@ class Product extends Model
         'cancellation_policy',
         'allow_deposit',
         'deposit_percentage',
+        'allowed_payment_methods',
+        'requires_deposit',
+        'deposit_type',
+        'deposit_amount',
+        'deposit_note_ar',
+        'deposit_note_en',
+        'online_only',
+    ];
+
+    protected $casts = [
+        'allowed_payment_methods' => 'array',
+        'requires_deposit' => 'boolean',
+        'deposit_amount' => 'float',
+        'online_only' => 'boolean',
+        'cod_allowed' => 'boolean',
     ];
 
     // public function category()

@@ -471,6 +471,9 @@
                     :is-edit="true"
                 />
                 <div class="card p-5 mt-4">
+                    @include('admin.pages.forms.partials.product_payment_policy', ['product' => $data])
+                </div>
+                <div class="card p-5 mt-4">
                     <div class="row">
                         <div class="col col-xxl-12">
                             <h6>{{ labels('admin_labels.products_additional_info', 'Product Additional Info') }}

@@ -382,14 +382,48 @@ $("#address-modal").on("hidden.bs.modal", function () {
         $('.payment-type').removeClass('d-none')
     })
 
-    $("input[name='payment_method']").on('change', function (e) {
-        e.preventDefault();
-
-        var payment_method = $(this).val();
+    $(document).on('change', "input[name='payment_method']", function (e) {
+        var payment_method = $(this).val() || '';
         if (payment_method == "bank_transfer") {
             $('#bank_transfer_slide').slideDown();
         } else {
             $('#bank_transfer_slide').slideUp();
+        }
+
+        // Toggle COD deposit panel
+        if (payment_method === 'cod' && $('#checkout_requires_deposit').val() === '1') {
+            $('#cod-deposit-panel').removeClass('d-none');
+        } else {
+            $('#cod-deposit-panel').addClass('d-none');
+        }
+
+        // Toggle Manual payment panel
+        $('.manual-payment-panel').addClass('d-none');
+        $('.manual-ref-input, .manual-receipt-input').prop('disabled', true);
+        if (payment_method.startsWith('manual_')) {
+            $('#manual-payment-details-wrapper').removeClass('d-none');
+            const $panel = $('.manual-payment-panel[data-manual-code="' + payment_method + '"]');
+            $panel.removeClass('d-none');
+            $panel.find('.manual-ref-input, .manual-receipt-input').prop('disabled', false);
+        } else {
+            $('#manual-payment-details-wrapper').addClass('d-none');
+        }
+    });
+
+    $(document).on('change', '.split-group-method-select', function () {
+        const gIdx = $(this).data('group-index');
+        const val = $(this).val() || '';
+        const $depositBox = $('.split-deposit-box[data-group-index="' + gIdx + '"]');
+        if ($depositBox.length) {
+            if (val === 'cod') {
+                $depositBox.removeClass('d-none');
+            } else {
+                $depositBox.addClass('d-none');
+            }
+        }
+        $('.split-manual-panel[data-group-index="' + gIdx + '"]').addClass('d-none');
+        if (val.startsWith('manual_')) {
+            $('.split-manual-panel[data-group-index="' + gIdx + '"][data-manual-code="' + val + '"]').removeClass('d-none');
         }
     });
 
@@ -397,16 +431,9 @@ $("#address-modal").on("hidden.bs.modal", function () {
     initListner('submit', '#place_order_form', (e) => {
         e.preventDefault();
 
-
-        console.log('here in checkout');
-
-
-
         let address_id = $("#selected_address_id").val();
         let address_mobile_no = $("#address-mobile").val();
         let product_type = $("#product_type").val();
-        let promocodeid = $('#coupon-code').attr('data-promocode-id');
-        let documents = $('#documents').val();
         let wallet_used = 0
         let wallet_balance = $('#wallet-pay').data('wallet-balance')
         if ($('#wallet-pay').is(":checked")) {
@@ -441,6 +468,40 @@ $("#address-modal").on("hidden.bs.modal", function () {
             $('#place_order_btn').attr('disabled', false).html(btn_html);
             return false;
         }
+
+        // Handle split cart flow first
+        if ($('#checkout_requires_split').val() === '1') {
+            let missingSelection = false;
+            $('.split-group-method-select').each(function () {
+                if (!$(this).val()) {
+                    missingSelection = true;
+                }
+            });
+            if (missingSelection) {
+                iziToast.destroy();
+                iziToast.error({
+                    message: "Please select a payment method for each shipment.",
+                    position: "topRight",
+                });
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+                return false;
+            }
+            place_order().done(function (result) {
+                if (result && result.error == false) {
+                    if (result.redirect_url) {
+                        window.location.replace(result.redirect_url);
+                        return;
+                    }
+                    window.location.replace(appUrl + 'payments?response=order_success');
+                    return;
+                }
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+            }).fail(function () {
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+            });
+            return;
+        }
+
         let payment_methods = $("input[name='payment_method']:checked").val();
         if (payment_methods == undefined && final_total != 0) {
             iziToast.destroy();
@@ -451,10 +512,56 @@ $("#address-modal").on("hidden.bs.modal", function () {
             $('#place_order_btn').attr('disabled', false).html(btn_html);
             return false;
         }
+
+        let effective_gateway = payment_methods;
+        let is_deposit_only = false;
+        if (payment_methods === 'cod' && $('#checkout_requires_deposit').val() === '1') {
+            let depositGateway = $('#deposit_gateway').val();
+            if (!depositGateway) {
+                iziToast.destroy();
+                iziToast.error({
+                    message: "Please select an online gateway to pay the required deposit.",
+                    position: "topRight",
+                });
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+                return false;
+            }
+            effective_gateway = depositGateway;
+            is_deposit_only = true;
+        }
+
         final_total = parseFloat(final_total).toFixed(2);
-        if (payment_methods == 'phonepe') {
+        let setupPayload = {
+            address_id,
+            wallet_used,
+            promo_code,
+            product_type,
+            promo_code_id,
+            payment_method: effective_gateway
+        };
+        if (is_deposit_only) {
+            setupPayload.deposit_only = 1;
+        }
+
+        if (effective_gateway == 'tabby' || effective_gateway == 'tamara') {
+            place_order().done(function (result) {
+                if (result && result.error == false) {
+                    if (result.redirect_url) {
+                        window.location.replace(result.redirect_url);
+                        return;
+                    }
+                    window.location.replace(appUrl + 'payments?response=order_success');
+                    return;
+                }
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+            }).fail(function () {
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+            });
+            return;
+        } else if (effective_gateway == 'phonepe') {
+            let phonepeTotal = is_deposit_only ? (parseFloat($('#checkout_deposit_amount').val()) || final_total) : final_total;
             $.post(appUrl + "payments/phonepe", {
-                final_total,
+                final_total: phonepeTotal,
                 user_id,
                 mobile: address_mobile_no
             },
@@ -478,21 +585,15 @@ $("#address-modal").on("hidden.bs.modal", function () {
                         message: response.message,
                         position: "topRight",
                     });
+                    $('#place_order_btn').attr('disabled', false).html(btn_html);
                 },
                 "json"
             );
-        } else if (payment_methods == 'paypal') {
+        } else if (effective_gateway == 'paypal') {
             $.ajax({
                 type: "POST",
                 url: appUrl + "pre-payment-setup",
-                data: {
-                    address_id,
-                    wallet_used,
-                    promo_code,
-                    product_type,
-                    promo_code_id,
-                    payment_method: payment_methods
-                },
+                data: setupPayload,
                 dataType: "json",
                 success: function (response) {
                     $('#paypal-button-container').removeClass('d-none');
@@ -537,18 +638,11 @@ $("#address-modal").on("hidden.bs.modal", function () {
                     return
                 }
             });
-        } else if (payment_methods == 'paystack') {
+        } else if (effective_gateway == 'paystack') {
             $.ajax({
                 type: "POST",
                 url: appUrl + "pre-payment-setup",
-                data: {
-                    address_id,
-                    wallet_used,
-                    promo_code,
-                    product_type,
-                    promo_code_id,
-                    payment_method: payment_methods
-                },
+                data: setupPayload,
                 dataType: "json",
                 success: function (response) {
                     let reference_id = d.getTime() + Math.round("100", "999");
@@ -567,18 +661,11 @@ $("#address-modal").on("hidden.bs.modal", function () {
                 }
             });
             return
-        } else if (payment_methods == 'stripe') {
+        } else if (effective_gateway == 'stripe') {
             $.ajax({
                 type: "POST",
                 url: appUrl + "pre-payment-setup",
-                data: {
-                    address_id,
-                    wallet_used,
-                    promo_code,
-                    product_type,
-                    promo_code_id,
-                    payment_method: payment_methods
-                },
+                data: setupPayload,
                 dataType: "json",
                 success: function (response) {
                     if (response.error == false) {
@@ -605,7 +692,6 @@ $("#address-modal").on("hidden.bs.modal", function () {
                                     return;
                                 }
 
-                                // Backward-compatible fallback for embedded mode payloads.
                                 if (response && response.client_secret && response.publicKey) {
                                     renderStripePopup(response.client_secret, response.publicKey);
                                     return;
@@ -636,18 +722,11 @@ $("#address-modal").on("hidden.bs.modal", function () {
                 }
             });
             return
-        } else if (payment_methods == 'razorpay') {
+        } else if (effective_gateway == 'razorpay') {
             $.ajax({
                 type: "POST",
                 url: appUrl + "pre-payment-setup",
-                data: {
-                    address_id,
-                    wallet_used,
-                    promo_code,
-                    product_type,
-                    promo_code_id,
-                    payment_method: payment_methods
-                },
+                data: setupPayload,
                 dataType: "json",
                 success: function (result) {
                     if (result.error == false) {
@@ -690,15 +769,21 @@ $("#address-modal").on("hidden.bs.modal", function () {
             });
             return
         }
-        else if (payment_methods == 'cod' || payment_methods == 'bank_transfer') {
+        else if (payment_methods == 'cod' || payment_methods == 'bank_transfer' || (payment_methods && payment_methods.startsWith('manual_'))) {
             place_order().done(function (result) {
-                if (result.error == false) {
+                if (result && result.error == false) {
+                    if (result.redirect_url) {
+                        window.location.replace(result.redirect_url);
+                        return;
+                    }
                     window.location.replace(appUrl + 'payments?response=order_success');
-                    return
+                    return;
                 }
-            })
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+            }).fail(function () {
+                $('#place_order_btn').attr('disabled', false).html(btn_html);
+            });
         } else if (final_total == 0 && wallet_used == 1) {
-            console.log(wallet_balance);
             place_order().done(function (result) {
                 $('#place_order_btn').attr('disabled', false).html(btn_html);
                 if (result.error == false) {

@@ -15,6 +15,7 @@ class Settings {
   final List<AdminPreference>? adminPreference;
   final List<Language>? languages;
   final ShippingMethod? shippingMethods;
+  final BnplSettings? bnplSettings;
 
   Settings({
     this.aboutUs,
@@ -30,6 +31,7 @@ class Settings {
     this.adminPreference,
     this.languages,
     this.shippingMethods,
+    this.bnplSettings,
   });
 
   static Settings fromJson(Map<String, dynamic> json) {
@@ -75,6 +77,9 @@ class Settings {
       shippingMethods: json['shipping_method'] != null
           ? _parseShippingMethods(json['shipping_method'])
           : null,
+      bnplSettings: json['bnpl_settings'] is Map
+          ? BnplSettings.fromJson(Map<String, dynamic>.from(json['bnpl_settings']))
+          : null,
     );
   }
 
@@ -85,6 +90,49 @@ class Settings {
       return ShippingMethod.fromJson(Map.from(value));
     }
     return null;
+  }
+}
+
+class BnplSettings {
+  final bool tabbyEnabled;
+  final String? tabbyMode;
+  final String? tabbyMerchantCode;
+  final String? tabbyPublicKey;
+  final String? tabbyCurrency;
+  final bool tamaraEnabled;
+  final String? tamaraMode;
+  final String? tamaraMerchantCode;
+  final String? tamaraPublicKey;
+  final String? tamaraCurrency;
+
+  const BnplSettings({
+    this.tabbyEnabled = false,
+    this.tabbyMode,
+    this.tabbyMerchantCode,
+    this.tabbyPublicKey,
+    this.tabbyCurrency,
+    this.tamaraEnabled = false,
+    this.tamaraMode,
+    this.tamaraMerchantCode,
+    this.tamaraPublicKey,
+    this.tamaraCurrency,
+  });
+
+  factory BnplSettings.fromJson(Map<String, dynamic> json) {
+    bool parseBool(dynamic v) =>
+        v == true || v == 1 || v?.toString() == '1' || v?.toString() == 'true';
+    return BnplSettings(
+      tabbyEnabled: parseBool(json['tabby_enabled']),
+      tabbyMode: json['tabby_mode']?.toString(),
+      tabbyMerchantCode: json['tabby_merchant_code']?.toString(),
+      tabbyPublicKey: json['tabby_public_key']?.toString(),
+      tabbyCurrency: json['tabby_currency']?.toString(),
+      tamaraEnabled: parseBool(json['tamara_enabled']),
+      tamaraMode: json['tamara_mode']?.toString(),
+      tamaraMerchantCode: json['tamara_merchant_code']?.toString(),
+      tamaraPublicKey: json['tamara_public_key']?.toString(),
+      tamaraCurrency: json['tamara_currency']?.toString(),
+    );
   }
 }
 

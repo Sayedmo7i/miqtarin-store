@@ -18,6 +18,8 @@ use App\Http\Controllers\Admin\StoreController;
 use App\Http\Controllers\Seller\CategoryController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\DeepLinkRedirectController;
+use App\Http\Controllers\Payment\TabbyController;
+use App\Http\Controllers\Payment\TamaraController;
 
 use App\Jobs\SendOrderNotificationJob;
 use Imagine\Filter\Basic\Rotate;
@@ -457,6 +459,23 @@ Route::middleware(['CheckInstallation'])->group(function () {
     Route::post('/admin/webhook/phonepe_webhook', [Webhook::class, 'phonepe_webhook']);
 
     Route::get('admin/webhook/spr_webhook', [Webhook::class, 'spr_webhook'])->name('admin.spr_webhook');
+
+    // Tabby & Tamara BNPL routes
+    Route::prefix('payment/tabby')->group(function () {
+        Route::post('/initiate', [TabbyController::class, 'initiate'])->middleware('auth')->name('payment.tabby.initiate');
+        Route::post('/webhook', [TabbyController::class, 'webhook'])->name('payment.tabby.webhook');
+        Route::get('/success', [TabbyController::class, 'success'])->name('payment.tabby.success');
+        Route::get('/cancel', [TabbyController::class, 'cancel'])->name('payment.tabby.cancel');
+        Route::get('/failure', [TabbyController::class, 'failure'])->name('payment.tabby.failure');
+    });
+
+    Route::prefix('payment/tamara')->group(function () {
+        Route::post('/initiate', [TamaraController::class, 'initiate'])->middleware('auth')->name('payment.tamara.initiate');
+        Route::post('/webhook', [TamaraController::class, 'webhook'])->name('payment.tamara.webhook');
+        Route::get('/success', [TamaraController::class, 'success'])->name('payment.tamara.success');
+        Route::get('/cancel', [TamaraController::class, 'cancel'])->name('payment.tamara.cancel');
+        Route::get('/failure', [TamaraController::class, 'failure'])->name('payment.tamara.failure');
+    });
 });
 Route::get('admin/orders/generat_invoice_PDF/{id}/{user_id}', [OrderController::class, 'generatInvoicePDF'])
     ->name('admin.orders.generatInvoicePDF');

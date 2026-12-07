@@ -96,11 +96,23 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
           if (state is PaymentMethodFetchSuccess) {
             state.paymentMethods.removeWhere(
               (element) =>
-                  [cashOnDeliveryKey, bankTransferKey].contains(element.name),
+                  element.isManual == true ||
+                  [
+                    cashOnDeliveryKey,
+                    codKey,
+                    bankTransferKey,
+                    directBankTransferKey,
+                    tabbyGatewayKey,
+                    tamaraGatewayKey,
+                  ].contains(element.name),
             );
-            _selectedPaymentMethod = state.paymentMethods.firstWhere(
+            _selectedPaymentMethod = state.paymentMethods.firstWhereOrNull(
               (element) => element.isSelected == true,
             );
+            if (_selectedPaymentMethod == null && state.paymentMethods.isNotEmpty) {
+              state.paymentMethods.first.isSelected = true;
+              _selectedPaymentMethod = state.paymentMethods.first;
+            }
             Stripe.publishableKey =
                 state.paymentMethods
                     .firstWhereOrNull((e) => e.name == stripeKey)

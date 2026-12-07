@@ -1,5 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'dart:convert';
+
 import 'package:dio/dio.dart' as dio;
 import 'package:eshop_plus/commons/blocs/deliveryLocationCubit.dart';
 import 'package:eshop_plus/commons/widgets/safeAreaWithBottomPadding.dart';
@@ -97,6 +99,20 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
   bool _canPop = false;
   DeliverabilityResponse? deliverabilityResponse;
   bool isStandardShippingEnabled = false;
+  PlaceOrderSuccess? _lastPlaceOrderSuccess;
+
+  CartAnalysis? _resolveCartAnalysis(Cart cart) {
+    if (cart.cartAnalysis != null) return cart.cartAnalysis;
+    final paymentState = context.read<PaymentMethodCubit>().state;
+    if (paymentState is PaymentMethodFetchSuccess) {
+      final raw = paymentState.paymentSettings?.cartAnalysisRaw;
+      if (raw != null && raw.isNotEmpty) {
+        return CartAnalysis.fromJson(raw);
+      }
+    }
+    return null;
+  }
+
   @override
   initState() {
     super.initState();
@@ -196,24 +212,31 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
             setState(() {
               _isLoading = false;
             });
-            if (context
-                    .read<GetUserCartCubit>()
-                    .getCheckoutState()
-                    .useWalletBalance ==
-                true) {}
-
+            _lastPlaceOrderSuccess = state;
             currentOrderID = state.orderId.toString();
-            if (context
-                    .read<GetUserCartCubit>()
-                    .getCartDetail()
-                    .overallAmount ==
-                0) {
+            final hasExternalCheckout =
+                state.checkoutUrls.isNotEmpty ||
+                (state.redirectUrl != null && state.redirectUrl!.isNotEmpty);
+            if (!hasExternalCheckout &&
+                !state.isSplitOrder &&
+                context
+                        .read<GetUserCartCubit>()
+                        .getCartDetail()
+                        .overallAmount ==
+                    0) {
               doOnSuccess();
             } else {
-              initiatePaymentMethod(state.orderId, state.finalTotal);
+              initiatePaymentMethod(
+                state.orderId,
+                state.finalTotal,
+                placeOrderState: state,
+              );
             }
           }
           if (state is PlaceOrderFailure) {
+            setState(() {
+              _isLoading = false;
+            });
             Utils.showSnackBar(
               context: context,
               message: state.errorMessage,
@@ -273,31 +296,32 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
   }
 
   setPaymentMethods(PaymentMethodFetchSuccess state) {
-    if (context
-            .read<GetUserCartCubit>()
-            .getCartDetail()
-            .cartProducts![0]
-            .type ==
-        digitalProductType) {
+    final cart = context.read<GetUserCartCubit>().getCartDetail();
+    final cartProducts = cart.cartProducts;
+    if (cartProducts != null &&
+        cartProducts.isNotEmpty &&
+        cartProducts[0].type == digitalProductType) {
       state.paymentMethods.removeWhere(
-        (element) => element.name == cashOnDeliveryKey,
+        (element) => element.canonicalCode == codKey,
       );
     }
 
-    //we will remove COD option if at least one product is not COD allowed
-    if (context.read<GetUserCartCubit>().getCartDetail().cartProducts != null) {
-      if (context
-              .read<GetUserCartCubit>()
-              .getCartDetail()
-              .cartProducts!
-              .indexWhere(
-                (element) => element.productDetails!.first.codAllowed == 0,
-              ) !=
-          -1) {
-        state.paymentMethods.removeWhere(
-          (element) => element.name == cashOnDeliveryKey,
+    // Remove COD when cart policy or any non-split product disallows COD
+    final isCodDisallowedBySettings =
+        state.paymentSettings?.isCodAllowed == false;
+    final hasProductDisallowingCod = cartProducts != null &&
+        cartProducts.any(
+          (element) =>
+              element.productDetails != null &&
+              element.productDetails!.isNotEmpty &&
+              element.productDetails!.first.codAllowed == 0,
         );
-      }
+    final analysis = _resolveCartAnalysis(cart);
+    if ((isCodDisallowedBySettings || hasProductDisallowingCod) &&
+        (analysis == null || !analysis.requiresSplit)) {
+      state.paymentMethods.removeWhere(
+        (element) => element.canonicalCode == codKey,
+      );
     }
     _selectedPaymentMethod = state.paymentMethods.firstWhereOrNull(
       (element) => element.isSelected == true,
@@ -490,21 +514,120 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
                         return;
                       }
                     } else if (_currentStep == 2) {
-                      if (context
-                                  .read<GetUserCartCubit>()
-                                  .getCheckoutState()
-                                  .selectedPaymentMethod !=
-                              null ||
-                          (context
-                                      .read<GetUserCartCubit>()
-                                      .getCheckoutState()
-                                      .selectedPaymentMethod ==
-                                  null &&
-                              context
-                                      .read<GetUserCartCubit>()
-                                      .getCheckoutState()
-                                      .useWalletBalance ==
-                                  true)) {
+                      final cartCubit = context.read<GetUserCartCubit>();
+                      final cart = cartCubit.getCartDetail();
+                      final checkout = cartCubit.getCheckoutState();
+                      final analysis = _resolveCartAnalysis(cart);
+                      final paymentState = context
+                          .read<PaymentMethodCubit>()
+                          .state;
+                      final allMethods = paymentState is PaymentMethodFetchSuccess
+                          ? paymentState.paymentMethods
+                          : <PaymentModel>[];
+
+                      if (analysis != null &&
+                          analysis.requiresSplit &&
+                          analysis.groups.isNotEmpty) {
+                        for (final group in analysis.groups) {
+                          final methodCode =
+                              (checkout.splitPaymentMethods[group.groupIndex] ??
+                                      group.defaultPaymentMethod)
+                                  .toLowerCase();
+                          if (methodCode.isEmpty) {
+                            Utils.showSnackBar(
+                              message: selectPaymentMethodOrWalletBalanceKey,
+                              context: context,
+                            );
+                            return;
+                          }
+                          if (methodCode == codKey &&
+                              group.requiresDeposit &&
+                              group.depositAmount > 0 &&
+                              (checkout.splitDepositGateways[group.groupIndex] ??
+                                      '')
+                                  .isEmpty) {
+                            Utils.showSnackBar(
+                              message: pleaseSelectDepositGatewayKey,
+                              context: context,
+                            );
+                            return;
+                          }
+                          final matched = allMethods.firstWhereOrNull(
+                            (m) => m.canonicalCode == methodCode,
+                          );
+                          if (matched != null &&
+                              matched.isManual &&
+                              matched.manualMethod != null) {
+                            final manual = matched.manualMethod!;
+                            if (manual.requiresReferenceNumber &&
+                                (checkout.splitManualReferences[
+                                            group.groupIndex] ??
+                                        '')
+                                    .trim()
+                                    .isEmpty) {
+                              Utils.showSnackBar(
+                                message: pleaseEnterReferenceNumberKey,
+                                context: context,
+                              );
+                              return;
+                            }
+                            if (manual.requiresReceiptUpload &&
+                                (checkout.splitManualReceipts[
+                                            group.groupIndex] ??
+                                        '')
+                                    .isEmpty) {
+                              Utils.showSnackBar(
+                                message: pleaseUploadPaymentReceiptKey,
+                                context: context,
+                              );
+                              return;
+                            }
+                          }
+                        }
+                        setState(() {
+                          _currentStep = 3;
+                        });
+                      } else if (checkout.selectedPaymentMethod != null ||
+                          (checkout.selectedPaymentMethod == null &&
+                              checkout.useWalletBalance == true)) {
+                        final selected = checkout.selectedPaymentMethod;
+                        if (selected != null) {
+                          _selectedPaymentMethod = selected;
+                          if (selected.canonicalCode == codKey &&
+                              analysis != null &&
+                              analysis.requiresDeposit &&
+                              analysis.totalDepositAmount > 0 &&
+                              !checkout.useWalletBalance &&
+                              (checkout.depositGateway ?? '').isEmpty) {
+                            Utils.showSnackBar(
+                              message: pleaseSelectDepositGatewayKey,
+                              context: context,
+                            );
+                            return;
+                          }
+                          if (selected.isManual &&
+                              selected.manualMethod != null) {
+                            final manual = selected.manualMethod!;
+                            if (manual.requiresReferenceNumber &&
+                                (checkout.manualReferenceNumber ?? '')
+                                    .trim()
+                                    .isEmpty) {
+                              Utils.showSnackBar(
+                                message: pleaseEnterReferenceNumberKey,
+                                context: context,
+                              );
+                              return;
+                            }
+                            if (manual.requiresReceiptUpload &&
+                                (checkout.manualReceiptPath ?? '').isEmpty) {
+                              Utils.showSnackBar(
+                                message: pleaseUploadPaymentReceiptKey,
+                                context: context,
+                              );
+                              return;
+                            }
+                          }
+                        }
                         setState(() {
                           _currentStep = 3;
                         });
@@ -522,6 +645,8 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
                       CartCheckoutState checkout = context
                           .read<GetUserCartCubit>()
                           .getCheckoutState();
+                      _selectedPaymentMethod = checkout.selectedPaymentMethod;
+                      final analysis = _resolveCartAnalysis(cart);
                       Map<String, dynamic> orderPayload = {};
                       if (!checkForAttachments(cart)) {
                         Utils.showSnackBar(
@@ -539,25 +664,27 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
 
                         return;
                       }
-                      // if (cart.cartProducts![0].type == digitalProductType &&
-                      //     checkout.emailAddress == null) {
-                      //   Utils.showSnackBar(
-                      //       message: enterEmailForCheckoutKey, context: context);
-                      //   return;
-                      // }
+
+                      String primaryMethod = checkout.selectedPaymentMethod == null
+                          ? ''
+                          : checkout.selectedPaymentMethod!.canonicalCode;
+                      if (analysis != null &&
+                          analysis.requiresSplit &&
+                          analysis.groups.isNotEmpty) {
+                        final firstGroup = analysis.groups.first;
+                        primaryMethod =
+                            (checkout.splitPaymentMethods[
+                                        firstGroup.groupIndex] ??
+                                    firstGroup.defaultPaymentMethod)
+                                .toLowerCase();
+                      }
+
                       Map<String, dynamic> params = {
                         ApiURL.storeIdApiKey: widget.storeId,
                         ApiURL.deliveryChargeApiKey: cart.deliveryCharge,
                         if (checkout.promoCode != null)
                           ApiURL.promoCodeIdApiKey: checkout.promoCode!.id,
-                        ApiURL.paymentMethodApiKey:
-                            checkout.selectedPaymentMethod == null
-                            ? ''
-                            : checkout.selectedPaymentMethod!.name ==
-                                  cashOnDeliveryKey
-                            ? 'cod'
-                            : checkout.selectedPaymentMethod!.name!
-                                  .toLowerCase(),
+                        ApiURL.paymentMethodApiKey: primaryMethod,
                         ApiURL.isWalletUsedApiKey:
                             checkout.useWalletBalance == true ? 1 : 0,
                         ApiURL.walletBalanceUsedApiKey:
@@ -575,7 +702,56 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
                         ApiURL.discountApiKey: cart.discount,
                         ApiURL.shippingOptionApiKey: checkout.shippingOption,
                       };
-                      //below code will add attachments to the order payload
+
+                      if (checkout.selectedPaymentMethod?.isManual == true &&
+                          checkout.selectedPaymentMethod?.manualMethod !=
+                              null) {
+                        params[ApiURL.manualPaymentMethodIdApiKey] =
+                            checkout.selectedPaymentMethod!.manualMethod!.id;
+                        if ((checkout.manualReferenceNumber ?? '')
+                            .trim()
+                            .isNotEmpty) {
+                          params[ApiURL.paymentReferenceNumberApiKey] =
+                              checkout.manualReferenceNumber!.trim();
+                        }
+                      }
+                      if ((checkout.depositGateway ?? '').isNotEmpty) {
+                        params[ApiURL.depositGatewayApiKey] =
+                            checkout.depositGateway!;
+                      }
+
+                      if (analysis != null &&
+                          analysis.requiresSplit &&
+                          analysis.groups.isNotEmpty) {
+                        final splitMethodsMap = <String, String>{};
+                        for (final g in analysis.groups) {
+                          splitMethodsMap[g.groupIndex.toString()] =
+                              (checkout.splitPaymentMethods[g.groupIndex] ??
+                                      g.defaultPaymentMethod)
+                                  .toLowerCase();
+                        }
+                        params[ApiURL.splitPaymentMethodsApiKey] = jsonEncode(
+                          splitMethodsMap,
+                        );
+                        if (checkout.splitDepositGateways.isNotEmpty) {
+                          params[ApiURL.splitDepositGatewaysApiKey] =
+                              jsonEncode(
+                                checkout.splitDepositGateways.map(
+                                  (k, v) => MapEntry(k.toString(), v),
+                                ),
+                              );
+                        }
+                        if (checkout.splitManualReferences.isNotEmpty) {
+                          params[ApiURL.splitPaymentReferencesApiKey] =
+                              jsonEncode(
+                                checkout.splitManualReferences.map(
+                                  (k, v) => MapEntry(k.toString(), v),
+                                ),
+                              );
+                        }
+                      }
+
+                      //below code will add attachments & receipts to the order payload
                       if (orderPayload.isNotEmpty) {
                         params.addEntries(orderPayload.entries);
                       }
@@ -592,8 +768,9 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
                         });
                       }
                       if (checkout.selectedPaymentMethod != null) {
-                        if (checkout.selectedPaymentMethod!.name ==
-                            cashOnDeliveryKey) {
+                        if (checkout.selectedPaymentMethod!.canonicalCode ==
+                                codKey &&
+                            !(analysis?.requiresDeposit ?? false)) {
                           params.addAll({
                             ApiURL.statusApiKey: receivedStatusType,
                           });
@@ -681,6 +858,18 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
           );
           break;
         }
+      }
+    }
+
+    if ((checkout.manualReceiptPath ?? '').isNotEmpty) {
+      orderPayload[ApiURL.paymentReceiptApiKey] =
+          await dio.MultipartFile.fromFile(checkout.manualReceiptPath!);
+    }
+
+    for (final entry in checkout.splitManualReceipts.entries) {
+      if (entry.value.isNotEmpty) {
+        orderPayload['split_payment_receipts[${entry.key}]'] =
+            await dio.MultipartFile.fromFile(entry.value);
       }
     }
 
@@ -777,84 +966,219 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
     });
   }
 
-  initiatePaymentMethod(int orderID, double finalTotal) async {
-    var response;
+  initiatePaymentMethod(
+    int orderID,
+    double finalTotal, {
+    PlaceOrderSuccess? placeOrderState,
+  }) async {
+    dynamic response;
+    final checkout = context.read<GetUserCartCubit>().getCheckoutState();
+    final paymentState = context.read<PaymentMethodCubit>().state;
+    final allMethods = paymentState is PaymentMethodFetchSuccess
+        ? paymentState.paymentMethods
+        : <PaymentModel>[];
 
     currentOrderID = orderID.toString();
-    if (_selectedPaymentMethod != null) {
-      if (_isLoading) return;
-      setState(() {
-        _isLoading = true;
-      });
-      if ([
-        cashOnDeliveryKey,
-        bankTransferKey,
-      ].contains(_selectedPaymentMethod!.name)) {
-        doOnSuccess();
-      } else {
-        if (_selectedPaymentMethod!.name == razorpayKey) {
-          doPaymentWithRazorpay(orderID, finalTotal);
+
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
+
+    if (placeOrderState != null && placeOrderState.checkoutUrls.isNotEmpty) {
+      for (final entry in placeOrderState.checkoutUrls.entries) {
+        final groupIdx = int.tryParse(entry.key) ?? -1;
+        final splitMethod =
+            (checkout.splitPaymentMethods[groupIdx] ??
+                    checkout.splitDepositGateways[groupIdx] ??
+                    '')
+                .toLowerCase();
+        final isTamara =
+            splitMethod == tamaraGatewayKey ||
+            entry.value.toLowerCase().contains('tamara');
+        final paid = await Get.toNamed(
+          isTamara ? Routes.paymentTamaraScreen : Routes.paymentTabbyScreen,
+          arguments: {'checkoutUrl': entry.value, 'orderId': orderID.toString()},
+        );
+        if (paid != true) {
+          deleteOrder(orderIds: placeOrderState.orderIds);
+          Utils.showSnackBar(
+            message: bnplCheckoutCancelledKey,
+            context: context,
+          );
           return;
         }
-        if (_selectedPaymentMethod!.name == stripeKey) {
-          response = await TransactionRepository().doPaymentWithStripe(
-            price: finalTotal,
-            currencyCode: _selectedPaymentMethod!.stripeCurrencyCode!,
-            paymentFor: 'order',
-            context: context,
-            orderId: orderID.toString(),
-          );
-        }
-        if (_selectedPaymentMethod!.name == paystackKey) {
-          response = await TransactionRepository().doPaymentWithPayStack(
-            price: finalTotal,
-            orderID: orderID.toString(),
-            context: context,
-            paystackId: _selectedPaymentMethod!.paystackKeyId!,
-          );
-        }
-        if (_selectedPaymentMethod!.name == paypalKey) {
-          response = await TransactionRepository().doPaymentWithPaypal(
-            price: finalTotal,
-            orderID: orderID.toString(),
-            type: 'order',
-            context: context,
-          );
-        }
-        if (_selectedPaymentMethod!.name == phonepeKey) {
-          response = await TransactionRepository().doPaymentWithPhonePe(
-            context: context,
-            price: finalTotal,
-            environment: _selectedPaymentMethod!.phonepeMode!.toUpperCase(),
-            appId: _selectedPaymentMethod!.phonepeSaltKey,
-            merchantId: _selectedPaymentMethod!.phonepeMarchantId!,
-            transactionType: defaultTransactionType,
-            orderID: orderID.toString(),
-            callAddTransactionApi: true,
-            type: 'cart',
-          );
-        }
-        Utils.showSnackBar(
-          message: response[ApiURL.messageKey],
-          context: context,
-        );
-        if (response[ApiURL.errorKey] == false) {
-          doOnSuccess();
-        } else if (response[ApiURL.errorKey] == true) {
-          deleteOrder();
-        }
+      }
+      if (mounted) {
         setState(() {
           _isLoading = false;
         });
       }
-    } else {
-      Utils.showSnackBar(message: selectPaymentMethodKey, context: context);
+      doOnSuccess();
+      return;
+    }
+
+    if (placeOrderState?.redirectUrl != null &&
+        placeOrderState!.redirectUrl!.isNotEmpty) {
+      final gw =
+          (checkout.depositGateway ??
+                  _selectedPaymentMethod?.canonicalCode ??
+                  placeOrderState.paymentMethod ??
+                  '')
+              .toLowerCase();
+      final isTamara =
+          gw == tamaraGatewayKey ||
+          placeOrderState.redirectUrl!.toLowerCase().contains('tamara');
+      final paid = await Get.toNamed(
+        isTamara ? Routes.paymentTamaraScreen : Routes.paymentTabbyScreen,
+        arguments: {
+          'checkoutUrl': placeOrderState.redirectUrl!,
+          'orderId': orderID.toString(),
+        },
+      );
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      if (paid == true) {
+        doOnSuccess();
+      } else {
+        deleteOrder(orderIds: placeOrderState.orderIds);
+        Utils.showSnackBar(
+          message: bnplCheckoutCancelledKey,
+          context: context,
+        );
+      }
+      return;
+    }
+
+    if (placeOrderState?.isSplitOrder == true) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      doOnSuccess();
+      return;
+    }
+
+    if (_selectedPaymentMethod == null) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      if (checkout.useWalletBalance == true) {
+        doOnSuccess();
+      } else {
+        Utils.showSnackBar(message: selectPaymentMethodKey, context: context);
+      }
+      return;
+    }
+
+    PaymentModel gatewayModel = _selectedPaymentMethod!;
+    double chargeAmount = finalTotal;
+    if (_selectedPaymentMethod!.canonicalCode == codKey &&
+        (placeOrderState?.depositAmount ?? 0) > 0 &&
+        (checkout.depositGateway ?? '').isNotEmpty) {
+      gatewayModel =
+          allMethods.firstWhereOrNull(
+            (m) => m.canonicalCode == checkout.depositGateway,
+          ) ??
+          _selectedPaymentMethod!;
+      chargeAmount = placeOrderState!.depositAmount;
+    }
+
+    final gatewayCode = gatewayModel.canonicalCode;
+    if (gatewayCode == codKey ||
+        gatewayCode == directBankTransferKey ||
+        gatewayModel.isManual) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      doOnSuccess();
+      return;
+    }
+
+    if (gatewayCode == razorpayKey) {
+      doPaymentWithRazorpay(orderID, chargeAmount, paymentModel: gatewayModel);
+      return;
+    }
+    if (gatewayCode == stripeKey) {
+      response = await TransactionRepository().doPaymentWithStripe(
+        price: chargeAmount,
+        currencyCode: gatewayModel.stripeCurrencyCode ?? '',
+        paymentFor: 'order',
+        context: context,
+        orderId: orderID.toString(),
+      );
+    }
+    if (gatewayCode == paystackKey) {
+      response = await TransactionRepository().doPaymentWithPayStack(
+        price: chargeAmount,
+        orderID: orderID.toString(),
+        context: context,
+        paystackId: gatewayModel.paystackKeyId ?? '',
+      );
+    }
+    if (gatewayCode == paypalKey) {
+      response = await TransactionRepository().doPaymentWithPaypal(
+        price: chargeAmount,
+        orderID: orderID.toString(),
+        type: 'order',
+        context: context,
+      );
+    }
+    if (gatewayCode == phonepeKey) {
+      response = await TransactionRepository().doPaymentWithPhonePe(
+        context: context,
+        price: chargeAmount,
+        environment: (gatewayModel.phonepeMode ?? 'sandbox').toUpperCase(),
+        appId: gatewayModel.phonepeSaltKey,
+        merchantId: gatewayModel.phonepeMarchantId ?? '',
+        transactionType: defaultTransactionType,
+        orderID: orderID.toString(),
+        callAddTransactionApi: true,
+        type: 'cart',
+      );
+    }
+
+    if (response == null) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
+    Utils.showSnackBar(
+      message: response[ApiURL.messageKey],
+      context: context,
+    );
+    if (response[ApiURL.errorKey] == false) {
+      doOnSuccess();
+    } else if (response[ApiURL.errorKey] == true) {
+      deleteOrder();
+    }
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
-  doPaymentWithRazorpay(int orderId, double finalTotal) async {
+  doPaymentWithRazorpay(
+    int orderId,
+    double finalTotal, {
+    PaymentModel? paymentModel,
+  }) async {
     String userContactNumber = context.read<UserDetailsCubit>().getUserMobile();
     String userEmail = context.read<UserDetailsCubit>().getUserEmail();
+    final rzpModel = paymentModel ?? _selectedPaymentMethod;
 
     try {
       var response = await TransactionRepository().createRazorpayOrder(
@@ -863,7 +1187,7 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
       );
       if (response[ApiURL.errorKey] == false) {
         var razorpayOptions = {
-          'key': _selectedPaymentMethod!.razorpayKeyId!,
+          'key': rzpModel!.razorpayKeyId!,
           'amount': (finalTotal * 100).round().toString(),
           'name': context.read<UserDetailsCubit>().getUserName(),
           'order_id': response[ApiURL.dataKey]['id'],
@@ -881,11 +1205,16 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
     }
   }
 
-  doPaymentWithStripe(int orderID, double finalTotal) async {
+  doPaymentWithStripe(
+    int orderID,
+    double finalTotal, {
+    PaymentModel? paymentModel,
+  }) async {
+    final stripeModel = paymentModel ?? _selectedPaymentMethod;
     try {
       var response = await StripeService.payWithPaymentSheet(
         amount: (finalTotal.round() * 100).toString(),
-        currency: _selectedPaymentMethod!.stripeCurrencyCode!,
+        currency: stripeModel!.stripeCurrencyCode!,
         from: 'order',
         awaitedOrderId: orderID.toString(),
         context: context,
@@ -927,19 +1256,33 @@ class _PlaceOrderScreenState extends State<PlaceOrderScreen> {
     Utils.navigateToScreen(
       context,
       Routes.orderConfirmedScreen,
-      arguments: {'orderId': currentOrderID, 'storeId': widget.storeId},
+      arguments: {
+        'orderId': currentOrderID,
+        'storeId': widget.storeId,
+        'isSplitOrder': _lastPlaceOrderSuccess?.isSplitOrder ?? false,
+        'splitGroupId': _lastPlaceOrderSuccess?.splitGroupId,
+        'splitNotice': _lastPlaceOrderSuccess?.splitNotice,
+        'orderIds': _lastPlaceOrderSuccess?.orderIds ?? const <int>[],
+      },
       replacePrevious: true,
     );
   }
 
-  void deleteOrder() {
-    setState(() {
-      _isLoading = false;
-    });
-    context.read<DeleteOrderCubit>().deleteOrder(
-      orderId: currentOrderID.toString(),
-      context: context,
-    );
+  void deleteOrder({List<int>? orderIds}) {
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+    final idsToDelete = (orderIds != null && orderIds.isNotEmpty)
+        ? orderIds.map((e) => e.toString()).toList()
+        : (currentOrderID.isNotEmpty ? [currentOrderID] : <String>[]);
+    for (final id in idsToDelete) {
+      context.read<DeleteOrderCubit>().deleteOrder(
+        orderId: id,
+        context: context,
+      );
+    }
     currentOrderID = '';
   }
 

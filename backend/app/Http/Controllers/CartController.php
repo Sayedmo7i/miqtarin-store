@@ -11,6 +11,8 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\ComboProduct;
 use App\Models\Currency;
+use App\Models\Order;
+use App\Models\PaymentMethod;
 use App\Models\Product_variants;
 use App\Models\Promocode;
 use App\Models\Product;
@@ -18,12 +20,18 @@ use App\Models\Store;
 use App\Models\Tax;
 use App\Models\User;
 use App\Models\Zipcode;
+use App\Services\Cart\CartSplitterService;
+use App\Services\Payment\ManualPaymentService;
+use App\Services\Payment\TabbyPaymentService;
+use App\Services\Payment\TamaraPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 use App\Services\TranslationService;
 use App\Traits\HandlesValidation;
@@ -1130,6 +1138,22 @@ class CartController extends Controller
                 $overall_amount -= (isset($validate['data'][0]) ? $validate['data'][0]->final_discount : 0);
             }
         }
+        if ($request->boolean('deposit_only')) {
+            $splitter = app(CartSplitterService::class);
+            $activeCodes = $splitter->resolveActiveStoreMethodCodes();
+            $cartAnalysis = $splitter->analyzeCart($cart['cart_items'] ?? [], $activeCodes);
+            $groupIdx = $request->input('split_group_index');
+            $depositRaw = (float) ($cartAnalysis['total_deposit_amount'] ?? 0);
+            if ($groupIdx !== null && $groupIdx !== '') {
+                $matchedGroup = collect($cartAnalysis['groups'] ?? [])->firstWhere('group_index', (int) $groupIdx);
+                if ($matchedGroup) {
+                    $depositRaw = (float) ($matchedGroup['deposit_amount'] ?? 0);
+                }
+            }
+            if ($depositRaw > 0) {
+                $overall_amount = app(CurrencyService::class)->currentCurrencyPrice($depositRaw);
+            }
+        }
         // Payment method specific logic
         if ($request['payment_method'] == 'razorpay') {
 
@@ -1265,13 +1289,12 @@ class CartController extends Controller
         } else {
             $user_cart_data = app(CartService::class)->getCartTotal($user_id, false, 0, $request['selected_address_id'], $store_id);
         }
-        // dd($user_cart_data['cart_items']);
-        if (count($user_cart_data) <= 0) {
-            $response = [
+        if (count($user_cart_data) <= 0 || empty($user_cart_data['cart_items'])) {
+            Cache::forget($duplicate_key);
+            return response()->json([
                 'error' => true,
                 'message' => 'Cart Is Empty',
-            ];
-            return response()->json($response);
+            ]);
         }
         $product_variant_ids = [];
         $cart_product_types = [];
@@ -1280,7 +1303,6 @@ class CartController extends Controller
         $check_combo_single_product_type = [];
         $check_single_product_type = [];
         foreach ($user_cart_data['cart_items'] as $cart_items) {
-            // dd($cart_items);
             if ($cart_items->cart_product_type == 'combo') {
                 array_push($check_combo_single_product_type, $cart_items->comboproduct->type);
                 array_push($product_variant_ids, $cart_items['product_variant_id']);
@@ -1297,23 +1319,22 @@ class CartController extends Controller
                 'affiliate_commission_amount' => $cart_items['affiliate_commission_amount'],
             ];
         }
-        // dd($cart_items['product_variants']);
         $is_single_product_type = array_merge($check_single_product_type, $check_combo_single_product_type);
-        // CHECK FOR REGULAR PRODUCT
         $hasDigitalProduct = in_array('digital_product', $is_single_product_type);
         $hasSimpleOrVariableProduct = in_array('simple_product', $is_single_product_type) || in_array('variable_product', $is_single_product_type) || in_array('physical_product', $is_single_product_type);
         if ($hasDigitalProduct && $hasSimpleOrVariableProduct) {
-            $response = [
+            Cache::forget($duplicate_key);
+            return response()->json([
                 'error' => true,
                 'message' => "It is not possible to order digital and physical items together.",
-            ];
-            return response()->json($response);
+            ]);
         }
 
         if (!empty($user_cart_data['cart_items']) && isset($user_cart_data['cart_items'][0])) {
             $productType = $user_cart_data['cart_items'][0]->product->type;
             $downloadAllowed = $user_cart_data['cart_items'][0]->product->download_allowed;
         } else {
+            Cache::forget($duplicate_key);
             return response()->json([
                 'error' => true,
                 'message' => 'Cart is empty',
@@ -1324,12 +1345,12 @@ class CartController extends Controller
                 'email' => 'required|email',
             ]);
             if ($validator->fails()) {
-                $response = [
+                Cache::forget($duplicate_key);
+                return response()->json([
                     'error' => true,
                     'message' => $validator->errors()->all(),
                     'code' => 102,
-                ];
-                return response()->json($response);
+                ]);
             }
         }
         if ($request['payment_method'] == 'razorpay') {
@@ -1337,28 +1358,25 @@ class CartController extends Controller
                 'razorpay_payment_id' => 'required',
             ]);
             if ($validator->fails()) {
-                $response = [
+                Cache::forget($duplicate_key);
+                return response()->json([
                     'error' => true,
-
                     'message' => $validator->errors()->all(),
                     'code' => 102,
-                ];
-                return response()->json($response);
+                ]);
             }
         }
         if ($request['payment_method'] == 'paystack') {
-
             $validator = Validator::make($request->all(), [
                 'paystack_reference' => 'required',
             ]);
             if ($validator->fails()) {
-                $response = [
+                Cache::forget($duplicate_key);
+                return response()->json([
                     'error' => true,
-
                     'message' => $validator->errors()->all(),
                     'code' => 102,
-                ];
-                return response()->json($response);
+                ]);
             }
         }
         if ($request['is_wallet_used'] == '1') {
@@ -1366,12 +1384,12 @@ class CartController extends Controller
                 'wallet_balance_used' => 'required|numeric',
             ]);
             if ($validator->fails()) {
-                $response = [
+                Cache::forget($duplicate_key);
+                return response()->json([
                     'error' => true,
                     'message' => $validator->errors()->all(),
                     'code' => 102,
-                ];
-                return response()->json($response);
+                ]);
             }
         }
 
@@ -1379,27 +1397,24 @@ class CartController extends Controller
         $system_settings = json_decode($system_settings, true);
 
         $currency = isset($system_settings['currency']) && !empty($system_settings['currency']) ? $system_settings['currency'] : '';
-        $total = $request['final_total'] + $request['wallet_balance_used'];
+        $total = (float) ($request['final_total'] ?? 0) + (float) ($request['wallet_balance_used'] ?? 0);
         $order_payment_currency_code = fetchDetails(Currency::class, ['symbol' => $request['currency_code']], 'code');
         $order_payment_currency_code = isset($order_payment_currency_code) && !$order_payment_currency_code->isEmpty() ? $order_payment_currency_code[0]->code : 'USD';
-        // dd($total);
 
         if (isset($system_settings['minimum_cart_amount']) && !empty($system_settings['minimum_cart_amount'])) {
             if ($total < $system_settings['minimum_cart_amount']) {
-                $response = [
+                Cache::forget($duplicate_key);
+                return response()->json([
                     'error' => true,
                     'message' => 'Total amount should be greater or equal to ' . $currency . $system_settings['minimum_cart_amount'] . ' total is ' . $currency . $total,
                     'code' => 102,
-                ];
-                return response()->json($response);
+                ]);
             }
         }
 
-        $request['order_note'] =
-            !empty($request['order_note']) ? $request['order_note'] : null;
+        $request['order_note'] = !empty($request['order_note']) ? $request['order_note'] : null;
 
         /* Checking for product availability */
-
         $address = fetchDetails(Address::class, ['id' => $request['selected_address_id']]);
 
         $pincode = !$address->isEmpty() ? $address[0]->pincode : "";
@@ -1422,248 +1437,575 @@ class CartController extends Controller
         if ($request['promo_set'] == 1) {
             $promo_code_id = fetchDetails(Promocode::class, ['promo_code' => $request['promo_code']]);
         }
+
         if (!empty($product_availability) && $productType != "digital_product") {
             if ($product_availability == false || (is_array($product_availability) && isset($product_availability[0]['is_deliverable']) && $product_availability[0]['is_deliverable'] == false)) {
-                $response = [
+                Cache::forget($duplicate_key);
+                return response()->json([
                     'error' => true,
                     'message' => "Some of the item(s) are not delivarable on selected address. Try changing address or modify your cart items.",
                     'data' => $product_availability,
-                ];
-                return response()->json($response);
-            } else {
-                $data['is_delivery_charge_returnable'] = isset($request['delivery_charge']) && !empty($request['delivery_charge']) && $request['delivery_charge'] > 0 ? 1 : 0;
-                $data = [
-                    'product_variant_id' => implode(",", $product_variant_ids),
-                    'cart_product_type' => implode(",", $cart_product_types),
-                    'quantity' => implode(",", $quantity),
-                    'store_id' => $store_id,
-                    'delivery_charge' => $request['delivery_charge'],
-                    'discount' => $request['discount'],
-                    'promo_code_id' => isset($request['promo-code-id']) && !empty($request['promo-code-id']) ? $request['promo-code-id'] : (isset($promo_code_id[0]) ? $promo_code_id[0]->id : ""),
-                    'promo_code' => $request['promo_code'],
-                    'user_id' => $user_id,
-                    'is_wallet_used' => $request['is_wallet_used'],
-                    'wallet_balance_used' => $request['wallet_balance_used'],
-                    'mobile' => $request['address-mobile'],
-                    'email' => $request['email'] ?? "",
-                    'address_id' => $request['selected_address_id'] ?? "",
-                    'delivery_type' => isset($product_availability) && is_array($product_availability) && isset($product_availability[0]['delivery_by']) ? $product_availability[0]['delivery_by'] : '',
-                    // 'delivery_type' => "local_shipping",
-                    'delivery_time' => $request['delivery_time'] ?? "",
-                    'delivery_date' => $request['delivery_date'] ?? "",
-                    'longitude' => $request['longitude'] ?? "",
-                    'latitude' => $request['latitude'] ?? "",
-                    'order_note' => $request['order_note'] ?? "",
-                    'payment_method' => $request['payment_method'] ?? "",
-                    'product_type' => implode(",", $cart_product_types) ?? "",
-                    'order_payment_currency_code' => $order_payment_currency_code ?? "",
-                    'razorpay_payment_id' => $request['razorpay_payment_id'] ?? "",
-                    'status' => $request['status'] ?? "awaiting",
-                    'affiliate_data' => $affiliate_data,
-                    'shipping_option' => [
-                        'shipping_option_id' => $request['shipping_option_id'] ?? null,
-                        'shipping_option_name' => $request['shipping_option_name'] ?? null,
-                        'shipping_carrier' => $request['shipping_carrier'] ?? null,
-                        'shipping_estimated_days' => $request['shipping_estimated_days'] ?? null
-                    ]
-                ];
-
-                if ($request['payment_method'] == "razorpay") {
-
-                    if (!app(OrderService::class)->verifyPaymentTransaction($data['razorpay_payment_id'], 'razorpay')) {
-                        $response = [
-                            'error' => true,
-                            'message' => 'Invalid Razorpay Payment Transaction',
-                            'code' => 102,
-                        ];
-                        return response()->json($response);
-                    }
-                } elseif ($request['payment_method'] == "paystack") {
-                    $paystack = new Paystack();
-                    $payment = $paystack->verify_transaction($request['paystack_reference']);
-                    if (!empty($payment)) {
-                        $payment = json_decode($payment, true);
-                        if (isset($payment['data']['status']) && $payment['data']['status'] == 'success') {
-                            $response['error'] = false;
-                            $response['message'] = "Payment is successful";
-                            $response['amount'] = (isset($payment['data']['amount'])) ? $payment['data']['amount'] / 100 : 0;
-                            $response['data'] = $payment;
-                        } elseif (isset($payment['data']['status']) && $payment['data']['status'] != 'success') {
-                            $response['error'] = true;
-                            $response['message'] = "Payment is " . ucwords($payment['data']['status']) . "! ";
-                            $response['amount'] = (isset($payment['data']['amount'])) ? $payment['data']['amount'] / 100 : 0;
-                            $response['data'] = $payment;
-                            return $response;
-                        } else {
-                            $response['error'] = true;
-                            $response['message'] = "Payment is unsuccessful! ";
-                            $response['amount'] = (isset($payment['data']['amount'])) ? $payment['data']['amount'] / 100 : 0;
-                            $response['data'] = $payment;
-                            return $response;
-                        }
-                    } else {
-                        $response['error'] = true;
-                        $response['message'] = "Payment not found by the transaction ID!";
-                        $response['amount'] = 0;
-                        $response['data'] = [];
-                        return $response;
-                    }
-                }
-                $res = app(OrderService::class)->placeOrder($data, 1);
-                if (!empty($res)) {
-                    if ($res['error'] == true) {
-                        $response = [
-                            'error' => true,
-                            'message' => $res['message'],
-                        ];
-                        return response()->json($response);
-                    }
-                    if ($data['payment_method'] == "bank_transfer" || $data['payment_method'] == "direct_bank_transfer" || $data['payment_method'] == 'stripe' || $data['payment_method'] == 'phonepe' || $data['payment_method'] == 'paypal' || $data['payment_method'] == 'paystack' || $data['payment_method'] == 'razorpay') {
-                        if ($data['payment_method'] == 'phonepe') {
-                            $transaction_id = $request['phonepe_transaction_id'];
-                        } elseif ($data['payment_method'] == 'paypal') {
-                            $transaction_id = $request['paypal_transaction_id'];
-                        } elseif ($data['payment_method'] == 'paystack') {
-                            $transaction_id = $request['paystack_reference'];
-                            $status = 'success';
-                            $message = 'Payment Successfully';
-                        } elseif ($data['payment_method'] == 'stripe') {
-                            $transaction_id = $request['stripe_payment_id'];
-                            $status = 'success';
-                            $message = 'Payment Successfully';
-                        } elseif ($data['payment_method'] == 'razorpay') {
-                            $transaction_id = $request['razorpay_payment_id'];
-                            $status = 'success';
-                            $message = 'Payment Successfully';
-                        }
-                        $data = new Request([
-                            'status' => $status ?? "awaiting",
-                            'txn_id' => $transaction_id ?? null,
-                            'message' => $message ?? 'Payment Is Pending',
-                            'order_id' => $res['order_id'],
-                            'user_id' => $user_id,
-                            'type' => $data['payment_method'],
-                            'amount' => $total,
-                        ]);
-                        $transactionController->store($data);
-                    }
-                }
-                if (isset($res->original) && !empty($res->original)) {
-                    return response()->json($res->original);
-                } else {
-                    return response()->json($res);
-                }
+                ]);
             }
-        } else {
+        }
 
+        $baseData = [
+            'is_delivery_charge_returnable' => isset($request['delivery_charge']) && !empty($request['delivery_charge']) && $request['delivery_charge'] > 0 ? 1 : 0,
+            'product_variant_id' => implode(",", $product_variant_ids),
+            'cart_product_type' => implode(",", $cart_product_types),
+            'quantity' => implode(",", $quantity),
+            'store_id' => $store_id,
+            'delivery_charge' => $request['delivery_charge'],
+            'discount' => $request['discount'],
+            'promo_code_id' => isset($request['promo-code-id']) && !empty($request['promo-code-id']) ? $request['promo-code-id'] : (isset($promo_code_id[0]) ? $promo_code_id[0]->id : ""),
+            'promo_code' => $request['promo_code'],
+            'user_id' => $user_id,
+            'is_wallet_used' => $request['is_wallet_used'],
+            'wallet_balance_used' => $request['wallet_balance_used'],
+            'mobile' => $request['address-mobile'],
+            'email' => $request['email'] ?? "",
+            'address_id' => $request['selected_address_id'] ?? "",
+            'delivery_type' => isset($product_availability) && is_array($product_availability) && isset($product_availability[0]['delivery_by']) ? $product_availability[0]['delivery_by'] : '',
+            'delivery_time' => $request['delivery_time'] ?? "",
+            'delivery_date' => $request['delivery_date'] ?? "",
+            'longitude' => $request['longitude'] ?? "",
+            'latitude' => $request['latitude'] ?? "",
+            'order_note' => $request['order_note'] ?? "",
+            'payment_method' => $request['payment_method'] ?? "",
+            'product_type' => implode(",", $cart_product_types) ?? "",
+            'order_payment_currency_code' => $order_payment_currency_code ?? "",
+            'razorpay_payment_id' => $request['razorpay_payment_id'] ?? "",
+            'status' => $request['status'] ?? "awaiting",
+            'affiliate_data' => $affiliate_data,
+            'shipping_option' => [
+                'shipping_option_id' => $request['shipping_option_id'] ?? null,
+                'shipping_option_name' => $request['shipping_option_name'] ?? null,
+                'shipping_carrier' => $request['shipping_carrier'] ?? null,
+                'shipping_estimated_days' => $request['shipping_estimated_days'] ?? null,
+            ],
+        ];
 
-            if (
-                $request['payment_method'] == "razorpay"
-            ) {
-                if (!app(OrderService::class)->verifyPaymentTransaction($request['razorpay_payment_id'], 'razorpay')) {
-                    $response = [
+        return $this->executeCheckoutOrderPlacement(
+            $request,
+            $baseData,
+            $user_cart_data,
+            $transactionController,
+            $total,
+            $duplicate_key
+        );
+    }
+
+    protected function executeCheckoutOrderPlacement(
+        Request $request,
+        array $baseData,
+        array $user_cart_data,
+        TransactionController $transactionController,
+        float $total,
+        string $duplicateKey
+    ) {
+        $splitter = app(CartSplitterService::class);
+        $manualService = app(ManualPaymentService::class);
+        $tabbyService = app(TabbyPaymentService::class);
+        $tamaraService = app(TamaraPaymentService::class);
+
+        $activeCodes = $splitter->resolveActiveStoreMethodCodes();
+        $cartAnalysis = $splitter->analyzeCart($user_cart_data['cart_items'] ?? [], $activeCodes);
+        $userId = (int) $baseData['user_id'];
+
+        $selectedMethod = strtolower(trim((string) ($request->input('payment_method') ?? '')));
+        if ($selectedMethod === '' && (string) $request->input('is_wallet_used') === '1' && (float) ($request->input('final_total') ?? 0) <= 0) {
+            $selectedMethod = 'wallet';
+        }
+        if ($selectedMethod === 'bank_transfer') {
+            $selectedMethod = 'direct_bank_transfer';
+        }
+
+        // Single-order path
+        if (empty($cartAnalysis['requires_split'])) {
+            $group = $cartAnalysis['groups'][0] ?? [
+                'allowed_payment_methods' => $cartAnalysis['allowed_payment_methods'] ?? $activeCodes,
+                'deposit_amount' => (float) ($cartAnalysis['total_deposit_amount'] ?? 0),
+                'subtotal' => (float) ($user_cart_data['overall_amount'] ?? $total),
+            ];
+
+            try {
+                $depositGateway = $request->input('deposit_gateway');
+                $paymentMeta = $splitter->validateMethodForGroup($group, $selectedMethod, $depositGateway);
+            } catch (ValidationException $e) {
+                Cache::forget($duplicateKey);
+                return response()->json([
+                    'error' => true,
+                    'message' => collect($e->errors())->flatten()->first() ?: 'Invalid payment method.',
+                    'code' => 102,
+                ]);
+            }
+
+            $effectiveGateway = strtolower((string) ($paymentMeta['charge_gateway'] ?? $selectedMethod));
+            $depositPaid = false;
+
+            if ($effectiveGateway === 'razorpay') {
+                if (empty($request->input('razorpay_payment_id')) || !app(OrderService::class)->verifyPaymentTransaction($request->input('razorpay_payment_id'), 'razorpay')) {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
                         'error' => true,
                         'message' => 'Invalid Razorpay Payment Transaction',
                         'code' => 102,
-                    ];
-                    return response()->json($response);
-                }
-            } elseif ($request['payment_method'] == "paystack") {
-
-                $transfer = app(OrderService::class)->verifyPaymentTransaction($request['paystack_reference'], 'paystack');
-                if (isset($transfer['data']['status']) && $transfer['data']['status']) {
-                    if (isset($transfer['data']['data']['status']) && $transfer['data']['data']['status'] != "success") {
-                        $response = [
-                            'error' => true,
-                            'txn_id' => 'Invalid Paystack Transaction.',
-                            'data' => [],
-                        ];
-                        return response()->json($response);
-                    }
-                } else {
-                    $response = [
-                        'error' => true,
-                        'txn_id' => 'Error While Fetching the Order Details.Contact Admin ASAP.',
-                        'data' => $transfer,
-                        'code' => 200,
-                    ];
-                    return response()->json($response);
-                }
-                $response = [
-                    'txn_id' => $request['paystack_reference'],
-                    'message' => 'Order Placed Successfully',
-                    'status' => "success",
-                ];
-            }
-
-            $data = [
-                'product_variant_id' => implode(",", $product_variant_ids),
-                'cart_product_type' => implode(",", $cart_product_types),
-                'quantity' => implode(",", $quantity),
-                'store_id' => $store_id,
-                'delivery_charge' => $request['delivery_charge'],
-                'discount' => $request['discount'],
-                'promo_code_id' => $promo_code_id[0]->id ?? "",
-                'promo_code' => $request['promo_code'],
-                'user_id' => $user_id,
-                'is_wallet_used' => $request['is_wallet_used'],
-                'wallet_balance_used' => $request['wallet_balance_used'],
-                'mobile' => $request['address-mobile'],
-                'email' => $request['email'] ?? "",
-                'address_id' => $request['selected_address_id'] ?? "",
-                'delivery_time' => $request['delivery_time'] ?? "",
-                'delivery_date' => $request['delivery_date'] ?? "",
-                'longitude' => $request['longitude'] ?? "",
-                'latitude' => $request['latitude'] ?? "",
-                'order_note' => $request['order_note'] ?? "",
-                'payment_method' => $request['payment_method'] ?? "",
-                'product_type' => implode(",", $cart_product_types) ?? "",
-                'order_payment_currency_code' => $order_payment_currency_code,
-                'razorpay_payment_id' => $request['razorpay_payment_id'] ?? "",
-                'shipping_option' => [
-                    'shipping_option_id' => $request['shipping_option_id'] ?? null,
-                    'shipping_option_name' => $request['shipping_option_name'] ?? null,
-                    'shipping_carrier' => $request['shipping_carrier'] ?? null,
-                    'shipping_estimated_days' => $request['shipping_estimated_days'] ?? null
-                ]
-            ];
-            $res = app(OrderService::class)->placeOrder($data, 1);
-
-            if (!empty($res)) {
-                if ($data['payment_method'] == "bank_transfer" || $data['payment_method'] == 'direct_bank_transfer' || $data['payment_method'] == 'stripe' || $data['payment_method'] == 'phonepe' || $data['payment_method'] == 'paypal' || $data['payment_method'] == 'paystack') {
-                    if ($data['payment_method'] == 'phonepe') {
-                        $transaction_id = $request['phonepe_transaction_id'];
-                    } elseif ($data['payment_method'] == 'paypal') {
-                        $transaction_id = $request['paypal_transaction_id'];
-                    } elseif ($data['payment_method'] == 'paystack') {
-                        $transaction_id = $request['paystack_reference'];
-                        $status = 'success';
-                        $message = 'Payment Successfully';
-                    } elseif ($data['payment_method'] == 'stripe') {
-                        $transaction_id = $request['stripe_payment_id'];
-                        $status = 'success';
-                        $message = 'Payment Successfully';
-                    } elseif ($data['payment_method'] == 'stripe') {
-                        $transaction_id = $request['razorpay_payment_id'];
-                        $status = 'success';
-                        $message = 'Payment Successfully';
-                    }
-
-
-                    $data = new Request([
-                        'status' => $status ?? "awaiting",
-                        'txn_id' => $transaction_id ?? null,
-                        'message' => $message ?? 'Payment Is Pending',
-                        'order_id' => $res['order_id'],
-                        'user_id' => $user_id,
-                        'type' => $data['payment_method'],
-                        'amount' => $total,
                     ]);
+                }
+                if (!empty($paymentMeta['requires_online_deposit'])) {
+                    $depositPaid = true;
+                }
+            } elseif ($effectiveGateway === 'paystack') {
+                $paystackRef = (string) $request->input('paystack_reference', '');
+                if ($paystackRef === '') {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
+                        'error' => true,
+                        'message' => 'Paystack reference is required.',
+                        'code' => 102,
+                    ]);
+                }
+                $paystack = new Paystack();
+                $payment = $paystack->verify_transaction($paystackRef);
+                $paymentArr = !empty($payment) ? json_decode($payment, true) : null;
+                if (!isset($paymentArr['data']['status']) || $paymentArr['data']['status'] !== 'success') {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
+                        'error' => true,
+                        'message' => 'Paystack payment verification failed.',
+                        'code' => 102,
+                    ]);
+                }
+                if (!empty($paymentMeta['requires_online_deposit'])) {
+                    $depositPaid = true;
+                }
+            } elseif (
+                !empty($paymentMeta['requires_online_deposit']) &&
+                (
+                    ($effectiveGateway === 'stripe' && !empty($request->input('stripe_payment_id'))) ||
+                    ($effectiveGateway === 'paypal' && !empty($request->input('paypal_transaction_id'))) ||
+                    ($effectiveGateway === 'phonepe' && !empty($request->input('phonepe_transaction_id')))
+                )
+            ) {
+                $depositPaid = true;
+            }
 
-                    $transactionController->store($data);
+            $manualFields = [];
+            $manualMethodId = $manualService->parseMethodId($selectedMethod);
+            if ($manualMethodId !== null) {
+                $manualMethod = PaymentMethod::find($manualMethodId);
+                if (!$manualMethod) {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
+                        'error' => true,
+                        'message' => __('Selected manual payment method was not found.'),
+                        'code' => 102,
+                    ]);
+                }
+                try {
+                    $receiptFile = $request->file('payment_receipt');
+                    $referenceNumber = $request->input('payment_reference_number');
+                    $manualService->validateSubmission($manualMethod, $referenceNumber, $receiptFile);
+                    $receiptPath = $receiptFile ? $manualService->storeReceipt($receiptFile, $userId) : null;
+                    $manualFields = [
+                        'manual_payment_method_id' => $manualMethod->id,
+                        'payment_reference_number' => $referenceNumber !== null ? trim((string) $referenceNumber) : null,
+                        'payment_receipt_path' => $receiptPath,
+                    ];
+                } catch (ValidationException $e) {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
+                        'error' => true,
+                        'message' => collect($e->errors())->flatten()->first() ?: 'Manual payment validation failed.',
+                        'code' => 102,
+                    ]);
                 }
             }
+
+            $orderPayload = array_merge($baseData, $manualFields, [
+                'payment_method' => $request->input('payment_method') ?: $selectedMethod,
+                'deposit_amount' => $paymentMeta['deposit_amount'] ?? 0,
+                'deposit_paid' => $depositPaid ? 1 : 0,
+                'remaining_cod_amount' => $paymentMeta['remaining_cod_amount'] ?? 0,
+            ]);
+
+            try {
+                $outcome = DB::transaction(function () use (
+                    $orderPayload,
+                    $effectiveGateway,
+                    $paymentMeta,
+                    $tabbyService,
+                    $tamaraService,
+                    $request,
+                    $transactionController,
+                    $userId,
+                    $total,
+                    $manualMethodId
+                ) {
+                    $res = app(OrderService::class)->placeOrder($orderPayload, 1);
+                    if ($res instanceof \Illuminate\Http\JsonResponse) {
+                        $res = $res->getData(true);
+                    }
+                    if (empty($res) || !empty($res['error'])) {
+                        return ['res' => $res, 'redirect_url' => null];
+                    }
+
+                    $orderId = (int) ($res['order_id'] ?? 0);
+                    $order = $orderId > 0 ? Order::find($orderId) : null;
+                    $redirectUrl = null;
+                    $bnplSession = null;
+
+                    if ($order && $effectiveGateway === 'tabby') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tabbyService->initiate($order, $chargeAmount);
+                        $redirectUrl = $bnplSession->checkoutUrl;
+                    } elseif ($order && $effectiveGateway === 'tamara') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tamaraService->initiate($order, $chargeAmount);
+                        $redirectUrl = $bnplSession->checkoutUrl;
+                    }
+
+                    $recordedMethod = $orderPayload['payment_method'];
+                    $needsTransaction = in_array($recordedMethod, [
+                        'bank_transfer',
+                        'direct_bank_transfer',
+                        'stripe',
+                        'phonepe',
+                        'paypal',
+                        'paystack',
+                        'razorpay',
+                        'tabby',
+                        'tamara',
+                    ], true)
+                        || $manualMethodId !== null
+                        || !empty($paymentMeta['requires_online_deposit']);
+
+                    if ($needsTransaction && $orderId > 0) {
+                        [$txnId, $txnStatus, $txnMessage, $txnType, $txnAmount] = $this->resolveTransactionMeta(
+                            $request,
+                            $recordedMethod,
+                            $effectiveGateway,
+                            $total,
+                            $paymentMeta,
+                            $bnplSession
+                        );
+                        $txnRequest = new Request([
+                            'status' => $txnStatus,
+                            'txn_id' => $txnId,
+                            'message' => $txnMessage,
+                            'order_id' => $orderId,
+                            'user_id' => $userId,
+                            'type' => $txnType,
+                            'amount' => $txnAmount,
+                        ]);
+                        $transactionController->store($txnRequest);
+                    }
+
+                    return ['res' => $res, 'redirect_url' => $redirectUrl];
+                });
+            } catch (\Throwable $e) {
+                Cache::forget($duplicateKey);
+                return response()->json([
+                    'error' => true,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+
+            $res = $outcome['res'];
+            if (empty($res) || !empty($res['error'])) {
+                Cache::forget($duplicateKey);
+                return response()->json($res ?: ['error' => true, 'message' => 'Failed to place order.']);
+            }
+
+            if (!empty($outcome['redirect_url'])) {
+                $res['redirect_url'] = $outcome['redirect_url'];
+            }
+            $res['deposit_amount'] = $paymentMeta['deposit_amount'] ?? 0;
+            $res['remaining_cod_amount'] = $paymentMeta['remaining_cod_amount'] ?? 0;
+
             return response()->json($res);
         }
+
+        // Split-order path
+        $groups = $cartAnalysis['groups'] ?? [];
+        $splitMethods = (array) $request->input('split_payment_methods', []);
+        $splitDepositGateways = (array) $request->input('split_deposit_gateways', []);
+        $splitReferences = (array) $request->input('split_payment_references', []);
+        $splitReceipts = $request->file('split_payment_receipts', []);
+
+        $groupSelections = [];
+        $manualPayloadsByGroup = [];
+
+        foreach ($groups as $idx => $group) {
+            $gIndex = $group['group_index'] ?? ($idx + 1);
+            $rawMethod = $splitMethods[$gIndex] ?? $splitMethods[$idx] ?? ($request->input('payment_method') ?: ($group['default_payment_method'] ?? ''));
+            $method = strtolower(trim((string) $rawMethod));
+            if ($method === 'bank_transfer') {
+                $method = 'direct_bank_transfer';
+            }
+            $depositGw = $splitDepositGateways[$gIndex] ?? $splitDepositGateways[$idx] ?? $request->input('deposit_gateway');
+
+            try {
+                $meta = $splitter->validateMethodForGroup($group, $method, $depositGw);
+            } catch (ValidationException $e) {
+                Cache::forget($duplicateKey);
+                return response()->json([
+                    'error' => true,
+                    'message' => collect($e->errors())->flatten()->first() ?: 'Invalid payment method for shipment #' . $gIndex,
+                    'code' => 102,
+                ]);
+            }
+
+            $groupSelections[$gIndex] = [
+                'payment_method' => $method,
+                'deposit_gateway' => $depositGw,
+                'validated_meta' => $meta,
+            ];
+
+            $manualId = $manualService->parseMethodId($method);
+            if ($manualId !== null) {
+                $manualMethod = PaymentMethod::find($manualId);
+                if (!$manualMethod) {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
+                        'error' => true,
+                        'message' => __('Selected manual payment method was not found.'),
+                        'code' => 102,
+                    ]);
+                }
+                $ref = $splitReferences[$gIndex] ?? $splitReferences[$idx] ?? $request->input('payment_reference_number');
+                $file = $splitReceipts[$gIndex] ?? $splitReceipts[$idx] ?? $request->file('payment_receipt');
+                try {
+                    $manualService->validateSubmission($manualMethod, $ref, $file);
+                    $manualPayloadsByGroup[$gIndex] = [
+                        'manual_payment_method_id' => $manualMethod->id,
+                        'payment_reference_number' => $ref !== null ? trim((string) $ref) : null,
+                        'payment_receipt_path' => $file ? $manualService->storeReceipt($file, $userId) : null,
+                    ];
+                } catch (ValidationException $e) {
+                    Cache::forget($duplicateKey);
+                    return response()->json([
+                        'error' => true,
+                        'message' => collect($e->errors())->flatten()->first() ?: 'Manual payment validation failed.',
+                        'code' => 102,
+                    ]);
+                }
+            }
+        }
+
+        $totalDeliveryCharge = (float) str_replace(',', '', (string) ($baseData['delivery_charge'] ?? 0));
+        $totalDiscount = (float) ($baseData['discount'] ?? 0);
+        $totalWalletUsed = (float) ($baseData['wallet_balance_used'] ?? 0);
+        $groupCount = count($groups);
+        $allocIndex = 0;
+        $remDelivery = $totalDeliveryCharge;
+        $remDiscount = $totalDiscount;
+        $remWallet = $totalWalletUsed;
+        $redirectUrl = null;
+        $checkoutUrls = [];
+
+        try {
+            $splitResult = $splitter->splitAndPlaceOrders(
+                $groups,
+                $groupSelections,
+                function (array $group, array $paymentMeta, string $splitGroupId) use (
+                    &$allocIndex,
+                    $groupCount,
+                    &$remDelivery,
+                    &$remDiscount,
+                    &$remWallet,
+                    $totalDeliveryCharge,
+                    $totalDiscount,
+                    $totalWalletUsed,
+                    $baseData,
+                    $manualPayloadsByGroup,
+                    $tabbyService,
+                    $tamaraService,
+                    $request,
+                    $transactionController,
+                    $userId,
+                    &$redirectUrl,
+                    &$checkoutUrls
+                ) {
+                    $allocIndex++;
+                    $isLast = ($allocIndex === $groupCount);
+                    $proportion = (float) ($paymentMeta['proportion'] ?? (1 / max(1, $groupCount)));
+
+                    $subDelivery = $isLast ? round($remDelivery, 2) : round($totalDeliveryCharge * $proportion, 2);
+                    $subDiscount = $isLast ? round($remDiscount, 2) : round($totalDiscount * $proportion, 2);
+                    $subWallet = $isLast ? round($remWallet, 2) : round($totalWalletUsed * $proportion, 2);
+                    $remDelivery -= $subDelivery;
+                    $remDiscount -= $subDiscount;
+                    $remWallet -= $subWallet;
+
+                    $variantIds = [];
+                    $productTypes = [];
+                    $quantities = [];
+                    foreach ($group['items'] as $entry) {
+                        $variantIds[] = $entry['product_variant_id'];
+                        $productTypes[] = $entry['cart_product_type'];
+                        $quantities[] = $entry['quantity'];
+                    }
+
+                    $gIndex = $group['group_index'];
+                    $selectedMethod = $paymentMeta['payment_method'];
+                    $effectiveGateway = strtolower((string) ($paymentMeta['charge_gateway'] ?? $selectedMethod));
+                    $manualFields = $manualPayloadsByGroup[$gIndex] ?? [];
+
+                    $subPayload = array_merge($baseData, $manualFields, [
+                        'product_variant_id' => implode(',', $variantIds),
+                        'cart_product_type' => implode(',', $productTypes),
+                        'product_type' => implode(',', $productTypes),
+                        'quantity' => implode(',', $quantities),
+                        'delivery_charge' => $subDelivery,
+                        'discount' => $subDiscount,
+                        'promo_code_id' => '',
+                        'is_wallet_used' => $subWallet > 0 ? 1 : 0,
+                        'wallet_balance_used' => $subWallet,
+                        'payment_method' => $selectedMethod,
+                        'skip_min_cart_check' => true,
+                        'deposit_amount' => $paymentMeta['deposit_amount'] ?? 0,
+                        'deposit_paid' => 0,
+                        'remaining_cod_amount' => $paymentMeta['remaining_cod_amount'] ?? 0,
+                        'split_group_id' => $splitGroupId,
+                        'is_split_order' => true,
+                        'split_reason' => $paymentMeta['split_reason'] ?? 'conflicting_payment_policies',
+                    ]);
+
+                    $res = app(OrderService::class)->placeOrder($subPayload, 1);
+                    if ($res instanceof \Illuminate\Http\JsonResponse) {
+                        $res = $res->getData(true);
+                    }
+                    if (empty($res) || !empty($res['error'])) {
+                        throw new \RuntimeException($res['message'] ?? 'Failed to place split shipment order.');
+                    }
+
+                    $orderId = (int) ($res['order_id'] ?? 0);
+                    $order = $orderId > 0 ? Order::find($orderId) : null;
+                    $bnplSession = null;
+
+                    if ($order && $effectiveGateway === 'tabby') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tabbyService->initiate($order, $chargeAmount);
+                        $checkoutUrls[$gIndex] = $bnplSession->checkoutUrl;
+                        if ($redirectUrl === null) {
+                            $redirectUrl = $bnplSession->checkoutUrl;
+                        }
+                    } elseif ($order && $effectiveGateway === 'tamara') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tamaraService->initiate($order, $chargeAmount);
+                        $checkoutUrls[$gIndex] = $bnplSession->checkoutUrl;
+                        if ($redirectUrl === null) {
+                            $redirectUrl = $bnplSession->checkoutUrl;
+                        }
+                    }
+
+                    if ($orderId > 0 && (
+                        in_array($selectedMethod, ['direct_bank_transfer', 'stripe', 'phonepe', 'paypal', 'paystack', 'razorpay', 'tabby', 'tamara'], true)
+                        || str_starts_with($selectedMethod, 'manual_')
+                        || !empty($paymentMeta['requires_online_deposit'])
+                    )) {
+                        $subTotalAmt = (float) ($res['final_total'] ?? $group['subtotal']);
+                        [$txnId, $txnStatus, $txnMessage, $txnType, $txnAmount] = $this->resolveTransactionMeta(
+                            $request,
+                            $selectedMethod,
+                            $effectiveGateway,
+                            $subTotalAmt,
+                            $paymentMeta,
+                            $bnplSession
+                        );
+                        $transactionController->store(new Request([
+                            'status' => $txnStatus,
+                            'txn_id' => $txnId,
+                            'message' => $txnMessage,
+                            'order_id' => $orderId,
+                            'user_id' => $userId,
+                            'type' => $txnType,
+                            'amount' => $txnAmount,
+                        ]));
+                    }
+
+                    return $res;
+                },
+                (string) ($cartAnalysis['split_reason'] ?? 'conflicting_payment_policies')
+            );
+        } catch (\Throwable $e) {
+            Cache::forget($duplicateKey);
+            return response()->json([
+                'error' => true,
+                'message' => $e->getMessage(),
+            ]);
+        }
+
+        $orderIds = collect($splitResult['orders'] ?? [])->pluck('order_id')->filter()->values()->all();
+        $firstOrder = $splitResult['orders'][0] ?? [];
+
+        return response()->json([
+            'error' => false,
+            'message' => $cartAnalysis['split_notice'] ?? 'Orders Placed Successfully',
+            'order_id' => $orderIds[0] ?? ($firstOrder['order_id'] ?? null),
+            'order_ids' => $orderIds,
+            'is_split_order' => true,
+            'split_group_id' => $splitResult['split_group_id'],
+            'split_notice' => $cartAnalysis['split_notice'],
+            'redirect_url' => $redirectUrl,
+            'checkout_urls' => $checkoutUrls,
+            'orders' => $splitResult['orders'],
+        ]);
+    }
+
+    protected function resolveTransactionMeta(
+        Request $request,
+        string $recordedMethod,
+        string $effectiveGateway,
+        float $orderTotal,
+        array $paymentMeta,
+        mixed $bnplSession = null
+    ): array {
+        $txnType = !empty($paymentMeta['requires_online_deposit']) ? $effectiveGateway : $recordedMethod;
+        $txnAmount = !empty($paymentMeta['requires_online_deposit'])
+            ? (float) ($paymentMeta['charge_amount'] ?? $orderTotal)
+            : $orderTotal;
+
+        $txnId = null;
+        $status = 'awaiting';
+        $message = 'Payment Is Pending';
+
+        if ($effectiveGateway === 'phonepe') {
+            $txnId = $request->input('phonepe_transaction_id');
+        } elseif ($effectiveGateway === 'paypal') {
+            $txnId = $request->input('paypal_transaction_id');
+        } elseif ($effectiveGateway === 'paystack') {
+            $txnId = $request->input('paystack_reference');
+            $status = 'success';
+            $message = 'Payment Successfully';
+        } elseif ($effectiveGateway === 'stripe') {
+            $txnId = $request->input('stripe_payment_id');
+            $status = 'success';
+            $message = 'Payment Successfully';
+        } elseif ($effectiveGateway === 'razorpay') {
+            $txnId = $request->input('razorpay_payment_id');
+            $status = 'success';
+            $message = 'Payment Successfully';
+        } elseif ($effectiveGateway === 'tabby' && $bnplSession) {
+            $txnId = $bnplSession->paymentId ?? null;
+            $message = 'Tabby session initiated';
+        } elseif ($effectiveGateway === 'tamara' && $bnplSession) {
+            $txnId = $bnplSession->orderId ?? null;
+            $message = 'Tamara session initiated';
+        } elseif (str_starts_with($recordedMethod, 'manual_')) {
+            $txnId = $request->input('payment_reference_number');
+            $message = 'Manual payment proof submitted';
+        }
+
+        return [$txnId, $status, $message, $txnType, $txnAmount];
     }
 }

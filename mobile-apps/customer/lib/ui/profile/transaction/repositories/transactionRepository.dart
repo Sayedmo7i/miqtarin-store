@@ -137,9 +137,18 @@ class TransactionRepository {
         queryParameters: {ApiURL.typeApiKey: 'payment_method'},
         useAuthToken: true,
       );
-      return PaymentMethod.fromJson(
-        Map.from(result[ApiURL.dataKey]['payment_method'] ?? {}),
-      );
+      final data = Map<String, dynamic>.from(result[ApiURL.dataKey] ?? {});
+      final paymentMap = Map<String, dynamic>.from(data['payment_method'] ?? {});
+      if (data.containsKey('manual_payment_methods')) {
+        paymentMap['manual_payment_methods'] = data['manual_payment_methods'];
+      }
+      if (data.containsKey('cart_analysis')) {
+        paymentMap['cart_analysis'] = data['cart_analysis'];
+      }
+      if (data.containsKey('is_cod_allowed')) {
+        paymentMap['is_cod_allowed'] = data['is_cod_allowed'];
+      }
+      return PaymentMethod.fromJson(paymentMap);
     } catch (e) {
       if (e is ApiException) {
         throw ApiException(e.toString());
