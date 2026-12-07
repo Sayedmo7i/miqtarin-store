@@ -141,6 +141,7 @@ Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {
     Route::post('payment/tabby/initiate', [ApiController::class , 'tabby_initiate']);
     Route::post('payment/tamara/initiate', [ApiController::class , 'tamara_initiate']);
     Route::post('send_manual_payment_proof', [ApiController::class , 'send_manual_payment_proof']);
+    Route::get('bosta/track_order', [\App\Http\Controllers\Shipping\BostaController::class, 'apiTrackOrder']);
 // Route::get('get_paypal_link', [ApiController::class, 'get_paypal_link']);
 // Route::get('/paypal_transaction_webview', [ApiController::class, 'paypal_transaction_webview'])->name('paypal_transaction_webview');
 });

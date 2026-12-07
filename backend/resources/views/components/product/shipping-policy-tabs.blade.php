@@ -26,6 +26,7 @@
     $allowDeposit = (bool) old('allow_deposit', $product->allow_deposit ?? false);
     $depositPercentage = old('deposit_percentage', $product->deposit_percentage ?? '');
     $isCancelableChecked = $isEdit && isset($product->is_cancelable) && $product->is_cancelable == '1';
+    $fulfilledByFlextock = (bool) old('fulfilled_by_flextock', $product->fulfilled_by_flextock ?? false);
 @endphp
 
 <div class="card p-4 p-md-5 mt-4 delivery_and_shipping_settings {{ $isDigital ? 'd-none' : '' }}">
@@ -226,6 +227,28 @@
                             </div>
                         </div>
                     @endif
+
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded-3 border">
+                            <div>
+                                <label for="fulfilled_by_flextock" class="form-label fw-semibold mb-0">
+                                    {{ labels('admin_labels.fulfilled_by_flextock', 'Fulfilled by Flextock') }}
+                                </label>
+                                <small class="text-muted d-block">
+                                    {{ labels('admin_labels.fulfilled_by_flextock_hint', 'Enable automatic warehouse fulfillment and inventory sync with Flextock.') }}
+                                </small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    id="fulfilled_by_flextock"
+                                    name="fulfilled_by_flextock"
+                                    {{ $fulfilledByFlextock ? 'checked' : '' }}
+                                >
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

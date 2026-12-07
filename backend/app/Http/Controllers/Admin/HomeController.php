@@ -271,6 +271,30 @@ class HomeController extends Controller
             fn () => $this->getMissingLabelsSummary()
         );
 
+        $bostaCodPendingCount = 0;
+        $bostaCodPendingAmount = 0.0;
+        $bostaActiveShipmentsCount = 0;
+        $flextockPendingCount = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('bosta_shipments')) {
+            $bostaCodPendingQuery = \App\Models\BostaShipment::where('cod_amount', '>', 0)
+                ->whereNull('cod_collected_at')
+                ->whereNotIn('status', [\App\Models\BostaShipment::STATUS_CANCELLED, \App\Models\BostaShipment::STATUS_RETURNED]);
+            $bostaCodPendingCount = (clone $bostaCodPendingQuery)->count();
+            $bostaCodPendingAmount = (float) (clone $bostaCodPendingQuery)->sum('cod_amount');
+            $bostaActiveShipmentsCount = \App\Models\BostaShipment::whereNotIn('status', [
+                \App\Models\BostaShipment::STATUS_DELIVERED,
+                \App\Models\BostaShipment::STATUS_RETURNED,
+                \App\Models\BostaShipment::STATUS_CANCELLED,
+            ])->count();
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('flextock_orders')) {
+            $flextockPendingCount = \App\Models\FlextockOrder::whereIn('status', [
+                \App\Models\FlextockOrder::STATUS_PENDING,
+                \App\Models\FlextockOrder::STATUS_PROCESSING,
+                \App\Models\FlextockOrder::STATUS_PACKED,
+            ])->count();
+        }
+
         // dd($top_sellers);
         return view('admin.pages.forms.home', compact(
             'order_counter',
@@ -296,7 +320,11 @@ class HomeController extends Controller
             'completedSteps',
             'progressPercentage',
             'setupSteps',
-            'missing_labels_summary'
+            'missing_labels_summary',
+            'bostaCodPendingCount',
+            'bostaCodPendingAmount',
+            'bostaActiveShipmentsCount',
+            'flextockPendingCount'
         ));
     }
 

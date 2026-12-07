@@ -463,6 +463,11 @@ class ProductController extends Controller
         } else {
             $product_data['is_prices_inclusive_tax'] = '0';
         }
+        if (isset($request->fulfilled_by_flextock) && $request->fulfilled_by_flextock != "" && ($request->fulfilled_by_flextock == "on" || $request->fulfilled_by_flextock == '1')) {
+            $product_data['fulfilled_by_flextock'] = 1;
+        } else {
+            $product_data['fulfilled_by_flextock'] = 0;
+        }
         $product_data['store_id'] = $store_id;
 
         $variant_images = (!empty($request->variant_images) && isset($request->variant_images)) ? $request->variant_images : [];
@@ -470,6 +475,17 @@ class ProductController extends Controller
         $product_data['other_images'] = json_encode($request->other_images, 1);
 
         $product = Product::create($product_data);
+
+        if (!empty($product_data['fulfilled_by_flextock']) && $product) {
+            try {
+                $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                if ($flextockService->isConfigured()) {
+                    $flextockService->syncInventory($product);
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Flextock inventory sync skipped on seller product store', ['product_id' => $product->id, 'error' => $e->getMessage()]);
+            }
+        }
 
 
         if ($request->has('custom_fields')) {
@@ -1384,6 +1400,11 @@ class ProductController extends Controller
             } else {
                 $product_data['is_prices_inclusive_tax'] = '0';
             }
+            if (isset($request->fulfilled_by_flextock) && $request->fulfilled_by_flextock != "" && ($request->fulfilled_by_flextock == "on" || $request->fulfilled_by_flextock == '1')) {
+                $product_data['fulfilled_by_flextock'] = 1;
+            } else {
+                $product_data['fulfilled_by_flextock'] = 0;
+            }
             $product_data['store_id'] = $store_id;
 
             $variant_images = (!empty($request->variant_images) && isset($request->variant_images)) ? $request->variant_images : [];
@@ -1391,6 +1412,18 @@ class ProductController extends Controller
             $product_data['other_images'] = json_encode($request->other_images, 1);
 
             $product = Product::where('id', $data)->update($product_data);
+
+            if (!empty($product_data['fulfilled_by_flextock'])) {
+                try {
+                    $updatedProduct = Product::find($data);
+                    $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                    if ($updatedProduct && $flextockService->isConfigured()) {
+                        $flextockService->syncInventory($updatedProduct);
+                    }
+                } catch (\Throwable $e) {
+                    \Log::warning('Flextock inventory sync skipped on seller product update', ['product_id' => $data, 'error' => $e->getMessage()]);
+                }
+            }
 
 
             // Step 4: Insert/Update new or existing fields

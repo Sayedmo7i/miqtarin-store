@@ -72,6 +72,9 @@ class Product extends Model
         'deposit_note_ar',
         'deposit_note_en',
         'online_only',
+        'fulfilled_by_flextock',
+        'flextock_warehouse_stock',
+        'flextock_last_synced_at',
     ];
 
     protected $casts = [
@@ -80,6 +83,9 @@ class Product extends Model
         'deposit_amount' => 'float',
         'online_only' => 'boolean',
         'cod_allowed' => 'boolean',
+        'fulfilled_by_flextock' => 'boolean',
+        'flextock_warehouse_stock' => 'integer',
+        'flextock_last_synced_at' => 'datetime',
     ];
 
     // public function category()

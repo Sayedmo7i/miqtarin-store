@@ -20,6 +20,8 @@ use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\DeepLinkRedirectController;
 use App\Http\Controllers\Payment\TabbyController;
 use App\Http\Controllers\Payment\TamaraController;
+use App\Http\Controllers\Fulfillment\FlextockController;
+use App\Http\Controllers\Shipping\BostaController;
 
 use App\Jobs\SendOrderNotificationJob;
 use Imagine\Filter\Basic\Rotate;
@@ -528,6 +530,21 @@ Route::get('/test-deep-links', function () {
 
     return view('test-deep', compact('products', 'sellers', 'blogs'));
 })->name('test.deep.links');
+
+// Bosta Shipping (Egypt) & Flextock Fulfillment Web / Webhook / Tracking Routes
+Route::post('/shipping/bosta/webhook', [BostaController::class, 'webhook'])->name('shipping.bosta.webhook');
+Route::get('/shipping/bosta/track/{trackingNumber}', [BostaController::class, 'track'])->name('shipping.bosta.track');
+Route::get('/shipping/bosta/calculate-price', [BostaController::class, 'calculatePrice'])->name('shipping.bosta.calculate_price');
+Route::get('/shipping/bosta/cities', [BostaController::class, 'cities'])->name('shipping.bosta.cities');
+Route::post('/fulfillment/flextock/webhook', [FlextockController::class, 'webhook'])->name('fulfillment.flextock.webhook');
+
+Route::middleware(['auth'])->group(function () {
+    Route::post('/shipping/bosta/create', [BostaController::class, 'create'])->name('shipping.bosta.create');
+    Route::post('/shipping/bosta/bulk-create', [BostaController::class, 'bulkCreate'])->name('shipping.bosta.bulk_create');
+    Route::get('/shipping/bosta/waybill/{orderId}', [BostaController::class, 'waybill'])->name('shipping.bosta.waybill');
+    Route::post('/shipping/bosta/cancel/{orderId}', [BostaController::class, 'cancel'])->name('shipping.bosta.cancel');
+    Route::post('/shipping/bosta/collect-cash/{orderId}', [BostaController::class, 'collectCash'])->name('shipping.bosta.collect_cash');
+});
 
 // =======================================
 

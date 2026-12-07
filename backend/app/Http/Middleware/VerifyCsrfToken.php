@@ -27,5 +27,7 @@ class VerifyCsrfToken extends Middleware
         'admin/webhook/phonepe_webhook',
         'payment/tabby/webhook',
         'payment/tamara/webhook',
+        'shipping/bosta/webhook',
+        'fulfillment/flextock/webhook',
     ];
 }

@@ -5666,6 +5666,113 @@ td:has(.brand_status_dropdown) {
   color: #FFFFFF !important;
 }
 
+/* ============================================================================
+   Bosta Shipping & Flextock Fulfillment Components (RTL + Dark Mode Ready)
+   ============================================================================ */
+.bosta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.bosta-badge--pending {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #B45309;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+.bosta-badge--picked-up {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: #1D4ED8;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+.bosta-badge--in-transit {
+  background-color: rgba(124, 58, 237, 0.12);
+  color: #6D28D9;
+  border: 1px solid rgba(124, 58, 237, 0.28);
+}
+.bosta-badge--delivered {
+  background-color: rgba(34, 197, 94, 0.14);
+  color: #15803D;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+.bosta-badge--returned {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: #B91C1C;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+}
+[data-theme="dark"] .bosta-badge--pending { color: #FBBF24; }
+[data-theme="dark"] .bosta-badge--picked-up { color: #60A5FA; }
+[data-theme="dark"] .bosta-badge--in-transit { color: #C084FC; }
+[data-theme="dark"] .bosta-badge--delivered { color: #4ADE80; }
+[data-theme="dark"] .bosta-badge--returned { color: #F87171; }
 
-
-
+.bosta-timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  padding-inline-end: 0;
+}
+.bosta-timeline::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.45rem;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 2px;
+  background-color: rgba(15, 76, 58, 0.18);
+}
+[data-theme="dark"] .bosta-timeline::before {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.bosta-timeline-item {
+  position: relative;
+  padding-bottom: 1rem;
+}
+.bosta-timeline-item:last-child {
+  padding-bottom: 0;
+}
+.bosta-timeline-dot {
+  position: absolute;
+  inset-inline-start: -1.35rem;
+  top: 0.28rem;
+  width: 0.68rem;
+  height: 0.68rem;
+  border-radius: 9999px;
+  background-color: var(--pine, #0F4C3A);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(15, 76, 58, 0.2);
+}
+.bosta-timeline-item:first-child .bosta-timeline-dot {
+  background-color: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.24);
+}
+[data-theme="dark"] .bosta-timeline-dot {
+  border-color: #1F2937;
+}
+.bosta-kpi-card {
+  border-radius: 12px;
+  border: 1px solid rgba(15, 76, 58, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.bosta-kpi-card:hover {
+  transform: translateY(-2px);
+}
+.bosta-kpi-card:focus-visible,
+.bosta-action-btn:focus-visible {
+  outline: 2px solid #22C55E;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bosta-kpi-card {
+    transition: none;
+  }
+  .bosta-kpi-card:hover {
+    transform: none;
+  }
+}
