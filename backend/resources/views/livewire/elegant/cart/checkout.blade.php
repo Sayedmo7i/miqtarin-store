@@ -127,8 +127,17 @@
                             $product = $item['product'] ?? ($item['comboproduct'] ?? null);
                             $productType = $product['type'] ?? '';
                             $cartProductType = $item['product_type'] ?? '';
+                            $isDigitalRegion = app(\App\Services\RegionService::class)->isCurrentRegionDigitalOnly();
                         @endphp
-                        @if ($productType != 'digital_product' && ($productType != 'combo' || $cartProductType != 'digital_product'))
+                        @if ($isDigitalRegion)
+                            <div class="mq-digital-checkout-banner" role="status">
+                                <span style="font-size: 1.5rem; line-height: 1;" aria-hidden="true">🌐</span>
+                                <div>
+                                    <h6 class="mb-1 fw-bold">{{ labels('front_messages.digital_region_checkout_title', 'Digital Products Store — No Shipping Address Needed') }}</h6>
+                                    <p class="mb-0 small">{{ labels('front_messages.digital_region_checkout_note', 'Your order will be delivered digitally to your account immediately after payment.') }}</p>
+                                </div>
+                            </div>
+                        @elseif ($productType != 'digital_product' && ($productType != 'combo' || $cartProductType != 'digital_product'))
 
                             <div class="block mb-3 shipping-address mb-4">
                                 <div class="address-book-section dashboard-content">
@@ -381,7 +390,7 @@
                                             </div>
                                         @endif
                                     @endif
-                                    @if (isset($payment_method->phonepe_method) && $payment_method->phonepe_method == 1)
+                                    @if (config('features.show_india_gateways', false) && isset($payment_method->phonepe_method) && $payment_method->phonepe_method == 1)
                                         <div class="form-check mb-2 d-flex align-items-center">
                                             <input class="form-check-input" type="radio" name="payment_method"
                                                 id="phonepe" value="phonepe" wire:model.live="payment_method_type">
@@ -446,8 +455,7 @@
                                             </label>
                                         </div>
                                     @endif
-                                    <!-- dd($payment_method->razorpay_method); -->
-                                    @if (isset($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
+                                    @if (config('features.show_india_gateways', false) && isset($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
                                         <div class="form-check mb-2 d-flex align-items-center">
                                             <input class="form-check-input" type="radio" name="payment_method"
                                                 id="razorpay-payment" value="razorpay"
@@ -847,7 +855,7 @@
         @endif
     </div>
 </div>
-@if (!empty($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
+@if (config('features.show_india_gateways', false) && !empty($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 @endif
 @if (!empty($payment_method->paypal_method) && $payment_method->paypal_method == 1)

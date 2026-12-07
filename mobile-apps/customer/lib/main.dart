@@ -27,6 +27,7 @@ import 'package:eshop_plus/commons/repositories/storeRepository.dart';
 import 'package:eshop_plus/firebase_options.dart';
 import 'package:eshop_plus/ui/profile/customerSupport/widgets/chatController.dart';
 import 'package:eshop_plus/core/services/deepLinkManager.dart';
+import 'package:eshop_plus/services/region_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -87,6 +88,7 @@ Future<void> initializeApp() async {
 
       packageInfo = results[0] as PackageInfo;
       sharedPreferences = results[2] as SharedPreferences;
+      await RegionService.instance.init(prefs: sharedPreferences);
 
       // Initialize Firebase Crashlytics
       FlutterError.onError =

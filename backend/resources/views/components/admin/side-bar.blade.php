@@ -24,7 +24,7 @@
 
             // Active Section Flags
             $isDashboardActive = Request::is('admin/home') || Request::is('admin/home/*');
-            $isStoresActive = Request::is('admin/stores') || Request::is('admin/stores/*') || Request::is('admin/store/custom_fields*');
+            $isStoresActive = Request::is('admin/stores') || Request::is('admin/stores/*') || Request::is('admin/store/custom_fields*') || Request::is('admin/regions*');
             $isOrdersActive = Request::is('admin/orders') || Request::is('admin/orders*') || Request::is('admin/order_items*');
             $isCategoriesActive = Request::is('admin/categories') || Request::is('admin/categories/*') || Request::is('categories/bulk_upload');
             $isManageActive = $isOrdersActive || $isCategoriesActive || Request::is('admin/manage_stock*') || Request::is('admin/manage_combo_stock*');
@@ -126,6 +126,12 @@
                             <a class="nav-link {{ Request::is('admin/store/custom_fields') ? 'active' : '' }}"
                                 href="{{ route('admin.custom_fields.index') }}">
                                 <span class="nav-link-text">{{ labels('admin_labels.custom_fields', 'Custom Fields') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/regions*') ? 'active' : '' }}"
+                                href="{{ route('admin.regions.index') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.store_regions', 'Store Regions') }}</span>
                             </a>
                         </li>
                     </ul>

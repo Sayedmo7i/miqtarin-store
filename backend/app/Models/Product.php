@@ -59,6 +59,12 @@ class Product extends Model
         'no_of_ratings',
         'minimum_free_delivery_order_qty',
         'delivery_charges',
+        'shipping_class',
+        'return_window_days',
+        'return_conditions',
+        'cancellation_policy',
+        'allow_deposit',
+        'deposit_percentage',
     ];
 
     // public function category()
@@ -197,6 +203,20 @@ class Product extends Model
         return $this->hasOne(Product_variants::class)->orderBy('id');
     }
 
+    public function regionSettings()
+    {
+        return $this->hasMany(ProductRegionSetting::class, 'product_id');
+    }
 
+    public function scopeVisibleInRegion(\Illuminate\Database\Eloquent\Builder $query, ?StoreRegion $region = null): \Illuminate\Database\Eloquent\Builder
+    {
+        if (!$region || !$region->exists) {
+            return $query;
+        }
 
+        return $query->whereDoesntHave('regionSettings', function (\Illuminate\Database\Eloquent\Builder $sub) use ($region): void {
+            $sub->where('store_region_id', $region->id)
+                ->where('is_visible', false);
+        });
+    }
 }

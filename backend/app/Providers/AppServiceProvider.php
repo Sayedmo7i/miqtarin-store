@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PathGenerator::class, CustomPathGenerator::class);
         $this->app->singleton(FileRemover::class, CustomFileRemover::class);
+        $this->app->scoped(\App\Services\RegionService::class);
     }
 
     /**
