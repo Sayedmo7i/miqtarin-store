@@ -583,6 +583,73 @@ use App\Services\MediaService;
                 </div>
             </div>
             <!-- End Order Table -->
+            @if (isset($bosta_shipment) && $bosta_shipment)
+            @php
+                $bostaMeta = \App\Models\BostaShipment::statusMeta($bosta_shipment->status);
+                $bostaEvents = array_reverse($bosta_shipment->webhook_events ?? []);
+            @endphp
+            <div class="mb-4 p-4 rounded-3 border" style="background: var(--surface-alt, #F8FAF9); border-color: rgba(15, 76, 58, 0.16) !important;">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h3 class="mb-1" style="color: #0F4C3A;">
+                            <i class="bx bxs-truck me-1"></i>{{ labels('front_messages.bosta_live_tracking', 'Live Bosta Tracking') }}
+                        </h3>
+                        <div class="small text-muted">
+                            {{ labels('front_messages.tracking_number', 'Tracking Number') }}:
+                            <strong class="text-body">{{ $bosta_shipment->tracking_number }}</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="badge rounded-pill px-3 py-2" style="background-color: rgba(15, 76, 58, 0.12); color: #0F4C3A;">
+                            <i class="{{ $bostaMeta['icon'] }} me-1"></i>{{ $bostaMeta['label'] }}
+                        </span>
+                        <a href="{{ route('shipping.bosta.track', ['trackingNumber' => $bosta_shipment->tracking_number]) }}"
+                            target="_blank" rel="noopener noreferrer"
+                            class="btn btn-sm btn-primary">
+                            {{ labels('front_messages.view_full_tracking', 'View Full Tracking Timeline') }}
+                        </a>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3 small">
+                    <div class="col-md-4">
+                        <span class="text-muted d-block">{{ labels('front_messages.current_city', 'Current City') }}</span>
+                        <strong>{{ $bosta_shipment->current_city ?: '—' }}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted d-block">{{ labels('front_messages.estimated_delivery', 'Estimated Delivery') }}</span>
+                        <strong>{{ $bosta_shipment->estimated_delivery_date?->format('Y-m-d') ?? '—' }}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted d-block">{{ labels('front_messages.cod_amount', 'Cash on Delivery') }}</span>
+                        @if ($bosta_shipment->cod_amount > 0)
+                            <strong>{{ number_format($bosta_shipment->cod_amount, 2) }} EGP</strong>
+                            <span class="badge {{ $bosta_shipment->cod_collected_at ? 'bg-success' : 'bg-warning text-dark' }} ms-1">
+                                {{ $bosta_shipment->cod_collected_at ? labels('front_messages.cod_collected', 'Collected') : labels('front_messages.cod_due_on_delivery', 'Due on Delivery') }}
+                            </span>
+                        @else
+                            <strong>—</strong>
+                        @endif
+                    </div>
+                </div>
+                @if (!empty($bostaEvents))
+                    <div class="pt-3 border-top">
+                        <div class="small fw-bold mb-2">{{ labels('front_messages.shipment_timeline', 'Shipment Timeline') }}</div>
+                        <ul class="list-unstyled mb-0" style="padding-inline-start: 1.25rem; border-inline-start: 2px solid rgba(15, 76, 58, 0.25);">
+                            @foreach ($bostaEvents as $ev)
+                                <li class="mb-2 position-relative">
+                                    <div class="small fw-semibold">{{ $ev['status_label'] ?? $ev['status'] ?? 'Update' }}</div>
+                                    <div class="small text-muted">
+                                        {{ $ev['city'] ?? '' }}@if(!empty($ev['timestamp'])) · {{ $ev['timestamp'] }}@endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
+                    <p class="small text-muted mb-0">{{ labels('front_messages.no_tracking_events_yet', 'Your shipment has been registered and is awaiting courier scan.') }}</p>
+                @endif
+            </div>
+            @endif
             {{-- @dd($tracking_data); --}}
             @if (!$tracking_data->isEmpty())
             <div class="mb-2">

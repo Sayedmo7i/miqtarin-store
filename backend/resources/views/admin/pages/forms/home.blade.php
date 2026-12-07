@@ -266,6 +266,22 @@
                     <span class="muqtarin-kpi-go"><i class="bx bx-right-arrow-alt"></i></span>
                 </div>
             </a>
+
+            <a href="{{ route('admin.shipping.bosta.index') }}" class="muqtarin-kpi-card">
+                <div class="muqtarin-kpi-top">
+                    <span class="muqtarin-kpi-label home_page_statitics">{{ labels('admin_labels.cod_pending_collection', 'COD Pending Collection') }}</span>
+                    <span class="muqtarin-kpi-icon tone-warning"><i class="bx bxs-truck"></i></span>
+                </div>
+                <div class="muqtarin-kpi-bottom">
+                    <span class="muqtarin-kpi-value">
+                        {{ number_format((float) ($bostaCodPendingAmount ?? 0), 2) }} EGP
+                        <small class="d-block text-muted fs-6">
+                            {{ (int) ($bostaCodPendingCount ?? 0) }} {{ labels('admin_labels.bosta_shipments', 'Bosta Shipments') }}
+                        </small>
+                    </span>
+                    <span class="muqtarin-kpi-go"><i class="bx bx-right-arrow-alt"></i></span>
+                </div>
+            </a>
         </div>
 
         {{-- Optional Order Notifications Banner --}}

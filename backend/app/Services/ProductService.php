@@ -1205,7 +1205,9 @@ class ProductService
             ->orderByRaw('FIELD(product_variants.id,' . $ids . ')')
             ->get();
 
+        $affectedProductIds = [];
         foreach ($productVariants as $i => $res) {
+            $affectedProductIds[] = (int) ($res->product_id ?? $res->p_id ?? 0);
 
             if ($res->stock_type !== null || $res->stock_type !== "") {
 
@@ -1281,6 +1283,30 @@ class ProductService
                         }
                     }
                 }
+            }
+        }
+
+        if ($type !== 'plus' && !empty($affectedProductIds) && \Illuminate\Support\Facades\Schema::hasColumn('products', 'fulfilled_by_flextock')) {
+            try {
+                $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                $flextockProducts = Product::whereIn('id', array_unique(array_filter($affectedProductIds)))
+                    ->where('fulfilled_by_flextock', true)
+                    ->get();
+
+                foreach ($flextockProducts as $flextockProduct) {
+                    $remainingStock = (int) ($flextockProduct->stock ?? 0);
+                    if ((int) $flextockProduct->stock_type === 2) {
+                        $remainingStock = (int) Product_variants::where('product_id', $flextockProduct->id)->sum('stock');
+                    }
+
+                    if ($flextockService->isConfigured()) {
+                        $flextockService->syncInventory($flextockProduct);
+                    } elseif ($remainingStock <= 0) {
+                        $flextockService->alertStockDepleted($flextockProduct, 0);
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Flextock stock depletion check failed', ['error' => $e->getMessage()]);
             }
         }
     }

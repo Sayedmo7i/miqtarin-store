@@ -133,6 +133,7 @@ Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {
     Route::post('razorpay_create_order', [ApiController::class , 'razorpay_create_order']);
     Route::get('paystack_webview', [ApiController::class , 'paystack_webview']);
     Route::post('track_affiliate_conversion', [ApiController::class , 'track_affiliate_conversion']);
+    Route::get('bosta/track_order', [\App\Http\Controllers\Shipping\BostaController::class, 'apiTrackOrder']);
 // Route::get('get_paypal_link', [ApiController::class, 'get_paypal_link']);
 // Route::get('/paypal_transaction_webview', [ApiController::class, 'paypal_transaction_webview'])->name('paypal_transaction_webview');
 });

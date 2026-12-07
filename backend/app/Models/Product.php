@@ -59,6 +59,15 @@ class Product extends Model
         'no_of_ratings',
         'minimum_free_delivery_order_qty',
         'delivery_charges',
+        'fulfilled_by_flextock',
+        'flextock_warehouse_stock',
+        'flextock_last_synced_at',
+    ];
+
+    protected $casts = [
+        'fulfilled_by_flextock' => 'boolean',
+        'flextock_warehouse_stock' => 'integer',
+        'flextock_last_synced_at' => 'datetime',
     ];
 
     // public function category()

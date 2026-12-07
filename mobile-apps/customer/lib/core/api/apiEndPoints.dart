@@ -104,6 +104,7 @@ class ApiURL {
   static String getBlogs = "${databaseUrl}get_blogs";
   static String getBlogDetails = "${databaseUrl}get_blog_details";
   static String getBlogCategories = "${databaseUrl}get_blog_categories";
+  static String trackBostaOrder = "${databaseUrl}bosta/track_order";
 
   ///=====*** form keys=====
   static String idApiKey = 'id';

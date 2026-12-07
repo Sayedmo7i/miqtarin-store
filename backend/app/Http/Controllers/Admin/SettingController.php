@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\Log;
 use App\Traits\HandlesValidation;
 use App\Services\SettingService;
 use App\Services\FirebaseNotificationService;
+use App\Http\Requests\BostaSettingsRequest;
+use App\Http\Requests\FlextockSettingsRequest;
+use App\Services\Shipping\BostaShippingService;
+use App\Services\Fulfillment\FlextockService;
 
 class SettingController extends Controller
 {
@@ -743,8 +747,15 @@ class SettingController extends Controller
     {
         $settings = app(SettingService::class)->getSettings('shipping_method', true);
         $settings = json_decode($settings, true);
+        $bostaSettings = app(BostaShippingService::class)->getConfig();
+        $flextockSettings = app(FlextockService::class)->getConfig();
+        $sellers = Seller::with('user')->get();
+
         return view('admin.pages.forms.shipping_settings', [
-            'settings' => $settings
+            'settings' => $settings,
+            'bostaSettings' => $bostaSettings,
+            'flextockSettings' => $flextockSettings,
+            'sellers' => $sellers,
         ]);
     }
     public function storeShippingSettings(Request $request)
@@ -881,6 +892,82 @@ class SettingController extends Controller
                 ]);
             }
         }
+    }
+
+    public function storeBostaSettings(BostaSettingsRequest $request)
+    {
+        $validated = $request->validated();
+        $existing = app(BostaShippingService::class)->getConfig();
+
+        $payload = [
+            'enabled' => (bool) ($validated['enabled'] ?? $request->boolean('enabled')),
+            'api_key' => filled($validated['api_key'] ?? null) ? $validated['api_key'] : ($existing['api_key'] ?? ''),
+            'account_id' => (string) ($validated['account_id'] ?? ''),
+            'environment' => $validated['environment'],
+            'webhook_secret' => filled($validated['webhook_secret'] ?? null) ? $validated['webhook_secret'] : ($existing['webhook_secret'] ?? ''),
+            'default_pickup_city' => (string) ($validated['default_pickup_city'] ?? 'Cairo'),
+            'country_id' => (string) ($validated['country_id'] ?? '60e4482c7cb7d4bc4849c4d5'),
+        ];
+
+        $data = [
+            'variable' => 'bosta_settings',
+            'value' => json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ];
+
+        $settingData = Setting::where('variable', 'bosta_settings')->first();
+        if ($settingData === null) {
+            Setting::create($data);
+        } else {
+            $settingData->update($data);
+        }
+
+        return response()->json([
+            'error' => false,
+            'message' => labels('admin_labels.bosta_settings_saved', 'Bosta shipping settings saved successfully.'),
+        ]);
+    }
+
+    public function storeFlextockSettings(FlextockSettingsRequest $request)
+    {
+        $validated = $request->validated();
+        $existing = app(FlextockService::class)->getConfig();
+
+        $enabledSellers = array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) ($validated['enabled_sellers'] ?? ''))
+        )));
+
+        $payload = [
+            'enabled' => (bool) ($validated['enabled'] ?? $request->boolean('enabled')),
+            'api_key' => filled($validated['api_key'] ?? null) ? $validated['api_key'] : ($existing['api_key'] ?? ''),
+            'username' => (string) ($validated['username'] ?? ''),
+            'password' => filled($validated['password'] ?? null) ? $validated['password'] : ($existing['password'] ?? ''),
+            'environment' => $validated['environment'],
+            'webhook_secret' => filled($validated['webhook_secret'] ?? null) ? $validated['webhook_secret'] : ($existing['webhook_secret'] ?? ''),
+            'default_warehouse' => (string) ($validated['default_warehouse'] ?? 'Cairo-FC-01'),
+            'low_stock_threshold' => (int) ($validated['low_stock_threshold'] ?? 5),
+            'auto_create_bosta_waybill' => isset($validated['auto_create_bosta_waybill'])
+                ? (bool) $validated['auto_create_bosta_waybill']
+                : $request->boolean('auto_create_bosta_waybill'),
+            'enabled_sellers' => $enabledSellers,
+        ];
+
+        $data = [
+            'variable' => 'flextock_settings',
+            'value' => json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ];
+
+        $settingData = Setting::where('variable', 'flextock_settings')->first();
+        if ($settingData === null) {
+            Setting::create($data);
+        } else {
+            $settingData->update($data);
+        }
+
+        return response()->json([
+            'error' => false,
+            'message' => labels('admin_labels.flextock_settings_saved', 'Flextock fulfillment settings saved successfully.'),
+        ]);
     }
 
     public function currencySettings()

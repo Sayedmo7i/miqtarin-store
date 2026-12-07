@@ -1004,7 +1004,31 @@ class OrderController extends Controller
             $currencyDetails = fetchDetails(Currency::class, ['is_default' => 1], 'symbol');
             $currency = !$currencyDetails->isEmpty() ? $currencyDetails[0]->symbol : '';
 
-            return view('admin.pages.forms.edit_orders', compact('delivery_res', 'order_detls', 'bank_transfer', 'store_id', 'transaction_search_res', 'items', 'settings', 'shipping_method', 'sellers', 'currency'));
+            $bostaShipment = \Illuminate\Support\Facades\Schema::hasTable('bosta_shipments')
+                ? \App\Models\BostaShipment::where('order_id', $id)->latest('id')->first()
+                : null;
+            $flextockOrder = \Illuminate\Support\Facades\Schema::hasTable('flextock_orders')
+                ? \App\Models\FlextockOrder::where('order_id', $id)->latest('id')->first()
+                : null;
+            $bostaConfigured = app(\App\Services\Shipping\BostaShippingService::class)->isConfigured();
+            $flextockConfigured = app(\App\Services\Fulfillment\FlextockService::class)->isConfigured();
+
+            return view('admin.pages.forms.edit_orders', compact(
+                'delivery_res',
+                'order_detls',
+                'bank_transfer',
+                'store_id',
+                'transaction_search_res',
+                'items',
+                'settings',
+                'shipping_method',
+                'sellers',
+                'currency',
+                'bostaShipment',
+                'flextockOrder',
+                'bostaConfigured',
+                'flextockConfigured'
+            ));
         }
     }
 
