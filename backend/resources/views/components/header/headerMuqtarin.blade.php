@@ -162,6 +162,9 @@
                         <li class="{{ request()->is('blogs*') ? 'active' : '' }}">
                             <a wire:navigate href="{{ customUrl('blogs') }}">{{ labels('front_messages.blogs', 'Blogs') }}</a>
                         </li>
+                        <li class="{{ request()->is('ai-assistant*') ? 'active' : '' }}">
+                            <a wire:navigate href="{{ route('ai_assistant') }}">{{ labels('front_messages.ai_assistant', 'المساعد الذكي') }}</a>
+                        </li>
                     </ul>
                 </nav>
             </div>

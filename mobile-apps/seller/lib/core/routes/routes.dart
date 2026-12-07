@@ -23,6 +23,7 @@ import 'package:eshopplus_seller/features/profile/pickupLocation/screens/mapScre
 import 'package:eshopplus_seller/features/profile/salesReport/blocs/salesListCubit.dart';
 import 'package:eshopplus_seller/features/profile/salesReport/repositories/salesRepository.dart';
 import 'package:eshopplus_seller/features/profile/salesReport/screens/salesReportScreen.dart';
+import 'package:eshopplus_seller/screens/products/magic_input_screen.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -93,7 +94,8 @@ class Routes {
   static String categoriesListScreen = "/categoriesList";
   static String brandsListScreen = "/brandsList";
   static String addBrandScreen = "/addBrand";
-    static String mapScreen = "/map";
+  static String mapScreen = "/map";
+  static String magicInputScreen = "/magicInput";
 
   static final List<GetPage> getPages = [
     GetPage(name: splashScreen, page: () => SplashScreen.getRouteInstance()),
@@ -235,5 +237,6 @@ class Routes {
     GetPage(
         name: addBrandScreen, page: () => AddBrandScreen.getRouteInstance()),
   GetPage(name: mapScreen, page: () => MapScreen.getRouteInstance()),
+  GetPage(name: magicInputScreen, page: () => MagicInputScreen.getRouteInstance()),
   ];
 }

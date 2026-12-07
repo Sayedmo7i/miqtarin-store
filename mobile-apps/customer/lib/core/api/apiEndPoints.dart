@@ -114,6 +114,11 @@ class ApiURL {
   static String selectRegion = "${databaseUrl}regions/select";
   static String trackBostaOrder = "${databaseUrl}bosta/track_order";
 
+  // AI Shopping Assistant
+  static String aiChat = "${databaseUrl}v1/ai/chat";
+  static String aiHistory = "${databaseUrl}v1/ai/history";
+  static String aiClear = "${databaseUrl}v1/ai/clear";
+
   ///=====*** form keys=====
   static String idApiKey = 'id';
   static String idsApiKey = 'ids';

@@ -145,3 +145,13 @@ Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {
 // Route::get('get_paypal_link', [ApiController::class, 'get_paypal_link']);
 // Route::get('/paypal_transaction_webview', [ApiController::class, 'paypal_transaction_webview'])->name('paypal_transaction_webview');
 });
+
+// AI Shopping Assistant & Magic Product Input (v1)
+Route::prefix('v1/ai')->group(function () {
+    Route::post('chat', [\App\Http\Controllers\API\AIAssistantController::class, 'chat'])
+        ->middleware('throttle:ai_assistant');
+    Route::get('history', [\App\Http\Controllers\API\AIAssistantController::class, 'history']);
+    Route::delete('clear', [\App\Http\Controllers\API\AIAssistantController::class, 'clear']);
+    Route::post('magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+        ->middleware(['auth:sanctum', 'throttle:ai_assistant']);
+});

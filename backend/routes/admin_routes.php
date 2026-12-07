@@ -1303,6 +1303,20 @@ Route::group(
             Route::post('/orders/{flextockOrderId}/cancel', [FlextockController::class, 'cancelOrder'])->name('admin.fulfillment.flextock.cancel_order')->middleware(['demo_restriction']);
             Route::get('/orders/{flextockOrderId}/track', [FlextockController::class, 'trackOrder'])->name('admin.fulfillment.flextock.track_order');
         });
+
+        // AI Shopping Assistant Configuration & Magic Product Fill
+        Route::prefix('admin/ai')->group(function () {
+            Route::get('/assistant-settings', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'index'])
+                ->name('admin.ai.assistant_settings');
+            Route::post('/assistant-settings', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'update'])
+                ->name('admin.ai.assistant_settings.update')
+                ->middleware(['demo_restriction']);
+            Route::post('/assistant-settings/simulate', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'simulate'])
+                ->name('admin.ai.assistant_settings.simulate');
+            Route::post('/magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+                ->name('admin.ai.magic_product_fill')
+                ->middleware('throttle:ai_assistant');
+        });
     }
 
 );

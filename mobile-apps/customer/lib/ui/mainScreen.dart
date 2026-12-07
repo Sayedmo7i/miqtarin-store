@@ -256,6 +256,19 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 extendBody: true,
                 extendBodyBehindAppBar: true,
                 bottomNavigationBar: buildBottomBar,
+                floatingActionButton: _selectedIndex < 3
+                    ? FloatingActionButton.small(
+                        heroTag: 'muqtarin_ai_fab',
+                        backgroundColor: primaryColor,
+                        foregroundColor: goldColor,
+                        tooltip: 'المساعد الذكي — مقترن',
+                        onPressed: () => Utils.navigateToScreen(
+                          context,
+                          Routes.aiAssistantScreen,
+                        ),
+                        child: const Icon(Icons.auto_awesome_rounded),
+                      )
+                    : null,
                 body: MultiBlocListener(
                   listeners: [
                     BlocListener<AuthCubit, AuthState>(

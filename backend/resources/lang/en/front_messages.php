@@ -77,4 +77,13 @@ return array (
   'cod_due_on_delivery' => 'Due on Delivery',
   'shipment_timeline' => 'Shipment Timeline',
   'no_tracking_events_yet' => 'Your shipment has been registered and is awaiting courier scan.',
+  'ai_assistant' => 'AI Assistant',
+  'ai_assistant_title' => 'MUQTARIN AI Shopping Assistant',
+  'ai_assistant_placeholder' => 'Ask about products, prices, shipping, or returns...',
+  'ai_assistant_send' => 'Send',
+  'ai_assistant_clear' => 'Clear Chat',
+  'ai_assistant_order_now' => 'Order Now',
+  'ai_dialect_msa' => 'Modern Standard Arabic',
+  'ai_dialect_egyptian' => 'Egyptian',
+  'ai_dialect_gulf' => 'Gulf',
 );

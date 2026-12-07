@@ -50,7 +50,7 @@
             $isNotifActive = Request::is('admin/send_notification*') || Request::is('admin/send_seller_notification*') || Request::is('admin/seller_email_notification*');
             $isCustomMsgActive = Request::is('admin/custom_message*');
             $isLocationActive = Request::is('admin/area/*') || Request::is('admin/pickup_location*') || Request::is('admin/zones*');
-            $isSysSettingsActive = Request::is('admin/settings') || Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*');
+            $isSysSettingsActive = Request::is('admin/settings') || Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*') || Request::is('admin/ai/assistant-settings*');
             $isWebSettingsActive = Request::is('admin/web_settings*');
             $isSeoActive = Request::is('admin/seo*');
             $isSysUsersActive = Request::is('admin/system_users*') || Request::is('admin/manage_system_users*');
@@ -1013,6 +1013,12 @@
                             <a class="nav-link {{ Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*') ? 'active' : '' }}"
                                 href="{{ route('ai_settings') }}">
                                 <span class="nav-link-text">{{ labels('admin_labels.ai_setting', 'AI Setting') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/ai/assistant-settings*') ? 'active' : '' }}"
+                                href="{{ route('admin.ai.assistant_settings') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.ai_assistant_settings', 'إعدادات المساعد الذكي') }}</span>
                             </a>
                         </li>
                     </ul>

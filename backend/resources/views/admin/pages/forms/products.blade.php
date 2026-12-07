@@ -18,6 +18,7 @@
     ]" />
 
     <div class="">
+        <x-ai.magic-product-input :endpoint="route('admin.ai.magic_product_fill')" />
         <form class="" action="{{ route('admin.products.store') }}" enctype="multipart/form-data" method="POST"
             id="save-product">
             @csrf
