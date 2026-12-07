@@ -429,6 +429,10 @@ Route::group(
         Route::get('seller/brands', [BrandController::class, 'index'])->name('seller_brands.index');
         Route::post('brands', [BrandController::class, 'store'])->middleware(['demo_restriction'])->name('seller.brands.store');
         Route::get('/brands/list', [BrandController::class, 'list'])->name('seller.brands.list');
+
+        Route::post('seller/ai/magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+            ->name('seller.ai.magic_product_fill')
+            ->middleware('throttle:ai_assistant');
     }
 
 

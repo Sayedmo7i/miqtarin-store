@@ -236,3 +236,6 @@ Route::post('product/add-to-compare', [ProductController::class, 'add_to_compare
 // blogs
 Route::get('/blogs', BlogsListing::class)->name('blogs');
 Route::get('/blogs/{slug}', BlogsDetails::class)->name("blog.details");
+
+// AI Shopping Assistant page
+Route::get('/ai-assistant', \App\Livewire\Pages\AiAssistant::class)->name('ai_assistant');

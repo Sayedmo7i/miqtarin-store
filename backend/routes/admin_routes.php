@@ -1256,6 +1256,20 @@ Route::group(
             Route::get('/sitemap', [SeoController::class, 'sitemapAndRobots'])->name('admin.seo.sitemap')->middleware('permissions:view seo');
             Route::post('/robots', [SeoController::class, 'updateRobotsTxt'])->name('admin.seo.robots.update')->middleware(['demo_restriction'])->middleware('permissions:edit seo');
         });
+
+        // AI Shopping Assistant Configuration & Magic Product Fill
+        Route::prefix('admin/ai')->group(function () {
+            Route::get('/assistant-settings', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'index'])
+                ->name('admin.ai.assistant_settings');
+            Route::post('/assistant-settings', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'update'])
+                ->name('admin.ai.assistant_settings.update')
+                ->middleware(['demo_restriction']);
+            Route::post('/assistant-settings/simulate', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'simulate'])
+                ->name('admin.ai.assistant_settings.simulate');
+            Route::post('/magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+                ->name('admin.ai.magic_product_fill')
+                ->middleware('throttle:ai_assistant');
+        });
     }
 
 );

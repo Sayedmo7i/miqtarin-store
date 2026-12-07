@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\AIAssistantConfig;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -26,6 +27,22 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('ai_assistant', function (Request $request) {
+            $limit = max(
+                1,
+                (int) (AIAssistantConfig::currentConfig()->rate_limit_per_minute ?: config('ai.rate_limit_per_minute', 10))
+            );
+            $key = $request->user()?->id ? 'user:' . $request->user()->id : 'ip:' . $request->ip();
+
+            return Limit::perMinute($limit)->by($key)->response(function () {
+                return response()->json([
+                    'error' => true,
+                    'message' => 'تجاوزت الحد المسموح من الرسائل في الدقيقة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+                    'code' => 429,
+                ], 429);
+            });
         });
 
         $this->routes(function () {
