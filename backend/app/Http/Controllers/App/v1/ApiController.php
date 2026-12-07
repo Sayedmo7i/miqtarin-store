@@ -40,6 +40,7 @@ use App\Models\Order;
 use App\Models\OrderBankTransfers;
 use App\Models\OrderItems;
 use App\Models\Otps;
+use App\Models\PaymentMethod;
 use App\Models\PaymentRequest;
 use App\Models\PickupLocation;
 use App\Models\Product;
@@ -77,13 +78,18 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Services\TranslationService;
 use App\Traits\HandlesValidation;
 use App\Services\ProductService;
 use App\Services\ComboProductService;
 use App\Services\CartService;
+use App\Services\Cart\CartSplitterService;
 use App\Services\DeliveryService;
 use App\Services\MediaService;
+use App\Services\Payment\ManualPaymentService;
+use App\Services\Payment\TabbyPaymentService;
+use App\Services\Payment\TamaraPaymentService;
 use App\Services\ShiprocketService;
 use App\Services\CurrencyService;
 use App\Services\SettingService;
@@ -706,6 +712,7 @@ Defined Methods:-
                     'admin_preference' => 1,
 
                 ];
+                $requestedType = $type;
                 if ($type == 'payment_method') {
 
                     if (!$request->bearerToken()) {
@@ -718,32 +725,63 @@ Defined Methods:-
                     }
 
                     $settings_res['payment_method'] = app(SettingService::class)->getSettings($type, $settings[$type]);
-                    $settings_res['payment_method'] = json_decode($settings_res['payment_method'], true);
+                    $settings_res['payment_method'] = json_decode($settings_res['payment_method'], true) ?: [];
+
+                    unset(
+                        $settings_res['payment_method']['tabby_secret_key'],
+                        $settings_res['payment_method']['tabby_webhook_secret'],
+                        $settings_res['payment_method']['tamara_secret_key'],
+                        $settings_res['payment_method']['tamara_notification_token']
+                    );
+
+                    $tabbyCfg = app(TabbyPaymentService::class)->getConfig();
+                    $tamaraCfg = app(TamaraPaymentService::class)->getConfig();
+                    $settings_res['payment_method']['tabby_method'] = $tabbyCfg['enabled'] ? '1' : '0';
+                    $settings_res['payment_method']['tabby_mode'] = $tabbyCfg['mode'];
+                    $settings_res['payment_method']['tabby_merchant_code'] = $tabbyCfg['merchant_code'];
+                    $settings_res['payment_method']['tabby_public_key'] = $tabbyCfg['public_key'];
+                    $settings_res['payment_method']['tabby_currency'] = $tabbyCfg['currency'];
+                    $settings_res['payment_method']['tamara_method'] = $tamaraCfg['enabled'] ? '1' : '0';
+                    $settings_res['payment_method']['tamara_mode'] = $tamaraCfg['mode'];
+                    $settings_res['payment_method']['tamara_merchant_code'] = $tamaraCfg['merchant_code'];
+                    $settings_res['payment_method']['tamara_public_key'] = $tamaraCfg['public_key'];
+                    $settings_res['payment_method']['tamara_currency'] = $tamaraCfg['currency'];
+
+                    $settings_res['manual_payment_methods'] = app(ManualPaymentService::class)
+                        ->activeMethods($language_code)
+                        ->values()
+                        ->all();
+
                     if (isset($user_id) && !empty($user_id)) {
                         $cart_total_response = app(CartService::class)->getCartTotal($user_id, false, 0, '', $store_id);
-
-                        $cod_allowed = (!empty($cart_total_response) && isset($cart_total_response[0]->is_cod_allowed)) ? $cart_total_response[0]->is_cod_allowed : 1;
-                        $settings_res['is_cod_allowed'] = $cod_allowed;
+                        $splitter = app(CartSplitterService::class);
+                        $cartAnalysis = $splitter->analyzeCart(
+                            $cart_total_response['cart_items'] ?? [],
+                            $splitter->resolveActiveStoreMethodCodes(),
+                            $language_code
+                        );
+                        $settings_res['is_cod_allowed'] = !empty($cartAnalysis['cod_allowed']) ? 1 : 0;
+                        $settings_res['cart_analysis'] = $cartAnalysis;
                     } else {
                         $settings_res['is_cod_allowed'] = 1;
                     }
 
                     $general_settings = $settings_res;
                 } else {
-                    foreach ($settings as $type => $isjson) {
-                        if ($type == 'payment_method') {
+                    foreach ($settings as $settingKey => $isjson) {
+                        if ($settingKey == 'payment_method') {
                             continue;
                         }
-                        $general_settings[$type] = [];
-                        $settings_res = app(SettingService::class)->getSettings($type, $isjson);
+                        $general_settings[$settingKey] = [];
+                        $settings_res = app(SettingService::class)->getSettings($settingKey, $isjson);
                         $settings_res = json_decode($settings_res, true);
 
-                        if ($type == 'logo') {
+                        if ($settingKey == 'logo') {
                             $logo_setting = app(SettingService::class)->getSettings('system_settings', true);
                             $logo_setting = json_decode($logo_setting, true);
                             $settings_res = app(MediaService::class)->getMediaImageUrl($logo_setting['logo']);
                         }
-                        if ($type == 'user_data' && isset($user_id) && !empty($user_id)) {
+                        if ($settingKey == 'user_data' && isset($user_id) && !empty($user_id)) {
                             $cart_total_response = app(CartService::class)->getCartTotal($user_id, false, 0, '', $store_id);
                             $res = $addressController->getAddress($user_id, null, false, true);
 
@@ -765,24 +803,42 @@ Defined Methods:-
                                 'cart_total_items' => 0, // Initialize to 0, you can update it later
                                 'pincode' => isset($zipcode) ? $zipcode : '',
                             ];
-                        } elseif ($type == 'user_data' && !isset($user_id)) {
+                        } elseif ($settingKey == 'user_data' && !isset($user_id)) {
                             $settings_res = '';
                         }
                         //Strip tags in case of terms_and_conditions and privacy_policy
 
-                        if ($isjson && isset($settings_res[$type])) {
-                            array_push($general_settings[$type], $settings_res[$type]);
+                        if ($isjson && isset($settings_res[$settingKey])) {
+                            array_push($general_settings[$settingKey], $settings_res[$settingKey]);
                         } else {
-                            array_push($general_settings[$type], $settings_res);
+                            array_push($general_settings[$settingKey], $settings_res);
                         }
                     }
                     $currencyDetails = fetchDetails(Currency::class, ['is_default' => 1], 'symbol');
                     $currency = !$currencyDetails->isEmpty() ? $currencyDetails[0]->symbol : '';
                     $general_settings['currency'] = $currency;
+                    $general_settings['manual_payment_methods'] = app(ManualPaymentService::class)
+                        ->activeMethods($language_code)
+                        ->values()
+                        ->all();
+                    $tabbyCfg = app(TabbyPaymentService::class)->getConfig();
+                    $tamaraCfg = app(TamaraPaymentService::class)->getConfig();
+                    $general_settings['bnpl_settings'] = [
+                        'tabby_enabled' => !empty($tabbyCfg['enabled']),
+                        'tabby_mode' => $tabbyCfg['mode'] ?? 'sandbox',
+                        'tabby_merchant_code' => $tabbyCfg['merchant_code'] ?? '',
+                        'tabby_public_key' => $tabbyCfg['public_key'] ?? '',
+                        'tabby_currency' => $tabbyCfg['currency'] ?? 'SAR',
+                        'tamara_enabled' => !empty($tamaraCfg['enabled']),
+                        'tamara_mode' => $tamaraCfg['mode'] ?? 'sandbox',
+                        'tamara_merchant_code' => $tamaraCfg['merchant_code'] ?? '',
+                        'tamara_public_key' => $tamaraCfg['public_key'] ?? '',
+                        'tamara_currency' => $tamaraCfg['currency'] ?? 'SAR',
+                    ];
                 }
 
                 // Only process these if type is not 'payment_method' (when type is 'payment_method', general_settings only has payment data)
-                if ($type != 'payment_method') {
+                if ($requestedType != 'payment_method') {
                     // Only unset ai_setting if user is not authenticated, otherwise include it in response
                     if (!auth('sanctum')->check() || empty($user_id)) {
                         if (isset($general_settings['system_settings'][0]['ai_setting'])) {
@@ -885,7 +941,7 @@ Defined Methods:-
                 });
 
                 $general_settings['languages'] = $languages;
-                if ($type != 'payment_method') {
+                if ($requestedType != 'payment_method') {
                     $general_settings['tags'] = $tags;
                 }
 
@@ -2854,6 +2910,18 @@ Defined Methods:-
 
                 $response['promo_codes'] = $result['data'];
 
+                $splitter = app(CartSplitterService::class);
+                $cartAnalysis = $splitter->analyzeCart(
+                    $cart_total_response['cart_items'] ?? $cart_user_data,
+                    $splitter->resolveActiveStoreMethodCodes(),
+                    $language_code
+                );
+                $response['cart_analysis'] = $cartAnalysis;
+                $response['manual_payment_methods'] = app(ManualPaymentService::class)
+                    ->activeMethods($language_code)
+                    ->values()
+                    ->all();
+
                 return response()->json($response);
             } else {
                 // if only_delivery_charge is 1
@@ -3381,7 +3449,9 @@ Defined Methods:-
             }
 
             if ($request->input('is_wallet_used') == '1') {
-                $request['payment_method'] = 'wallet';
+                if (!$request->filled('payment_method')) {
+                    $request['payment_method'] = 'wallet';
+                }
                 $rules = [
                     'wallet_balance_used' => 'required|numeric',
                 ];
@@ -3515,30 +3585,7 @@ Defined Methods:-
                         'shipping_carrier' => $request->input('shipping_carrier'),
                         'shipping_estimated_days' => $request->input('shipping_estimated_days')
                     ];
-                    $res = app(OrderService::class)->placeOrder($request);
-
-                    if (!empty($res)) {
-                        if ($request['payment_method'] == "bank_transfer" || $request['payment_method'] == "direct_bank_transfer") {
-
-                            $data = new Request([
-                                'status' => "awaiting",
-                                'txn_id' => null,
-                                'message' => null,
-                                'order_id' => $res->original['order_id'],
-                                'user_id' => $user_id,
-                                'type' => $request['payment_method'],
-                                'amount' => $res->original['final_total'],
-                            ]);
-
-                            $transactionController->store($data);
-                        }
-                    }
-                    if (isset($res->original) && !empty($res->original)) {
-
-                        return response()->json($res->original);
-                    } else {
-                        return response()->json($res);
-                    }
+                    return $this->executeApiOrderPlacement($request, $transactionController, $user_id, $store_id, $language_code);
                 }
             } else {
 
@@ -3606,25 +3653,7 @@ Defined Methods:-
                     'shipping_carrier' => $request->input('shipping_carrier'),
                     'shipping_estimated_days' => $request->input('shipping_estimated_days')
                 ];
-                $res = app(OrderService::class)->placeOrder($request, '', $language_code);
-                // dd($res);
-                if (!empty($res)) {
-
-                    if ($request['payment_method'] == "bank_transfer" || $request['payment_method'] == "direct_bank_transfer") {
-                        $data = new Request([
-                            'status' => "awaiting",
-                            'txn_id' => null,
-                            'message' => null,
-                            'order_id' => $res->original['order_id'],
-                            'user_id' => $user_id,
-                            'type' => $request['payment_method'],
-                            'amount' => $res->original['final_total'],
-                        ]);
-
-                        $transactionController->store($data);
-                    }
-                }
-                return response()->json($res->original);
+                return $this->executeApiOrderPlacement($request, $transactionController, $user_id, $store_id, $language_code);
             }
         }
     }
@@ -9953,5 +9982,690 @@ Defined Methods:-
                     'language_message_key' => 'invalid_type',
                 ], 400);
         }
+    }
+
+    protected function executeApiOrderPlacement(
+        Request $request,
+        TransactionController $transactionController,
+        int $user_id,
+        $store_id,
+        ?string $language_code
+    ) {
+        $splitter = app(CartSplitterService::class);
+        $manualService = app(ManualPaymentService::class);
+        $tabbyService = app(TabbyPaymentService::class);
+        $tamaraService = app(TamaraPaymentService::class);
+
+        $cartTotalData = app(CartService::class)->getCartTotal(
+            $user_id,
+            false,
+            0,
+            $request->input('address_id', ''),
+            $store_id
+        );
+        $cartItems = $cartTotalData['cart_items'] ?? [];
+        $activeCodes = $splitter->resolveActiveStoreMethodCodes();
+        $cartAnalysis = $splitter->analyzeCart($cartItems, $activeCodes, $language_code);
+
+        $baseData = $request->except([
+            'payment_receipt',
+            'order_attachment',
+            'split_payment_receipts',
+        ]);
+        $baseData['attachment_path'] = $request['attachment_path'] ?? [];
+        $baseData['shipping_option'] = $request['shipping_option'] ?? [];
+        $baseData['affiliate_data'] = $request['affiliate_data'] ?? [];
+        $baseData['user_id'] = $user_id;
+        $baseData['store_id'] = $store_id;
+
+        $selectedMethod = strtolower(trim((string) ($request->input('payment_method') ?? '')));
+        if ($selectedMethod === 'bank_transfer') {
+            $selectedMethod = 'direct_bank_transfer';
+        }
+
+        if (empty($cartAnalysis['requires_split'])) {
+            $group = $cartAnalysis['groups'][0] ?? [
+                'allowed_payment_methods' => $cartAnalysis['allowed_payment_methods'] ?? $activeCodes,
+                'deposit_amount' => (float) ($cartAnalysis['total_deposit_amount'] ?? 0),
+                'subtotal' => (float) ($cartTotalData['overall_amount'] ?? 0),
+            ];
+
+            $depositGateway = $request->input('deposit_gateway');
+            $isWalletFullCoverage = !empty($baseData['is_wallet_used']) &&
+                (float) ($baseData['wallet_balance_used'] ?? 0) > 0 &&
+                (float) ($baseData['wallet_balance_used'] ?? 0) >= (float) ($cartTotalData['overall_amount'] ?? 0) &&
+                ($selectedMethod === '' || $selectedMethod === 'wallet');
+
+            if ($isWalletFullCoverage) {
+                $selectedMethod = 'wallet';
+                $paymentMeta = [
+                    'requires_online_deposit' => false,
+                    'deposit_amount' => 0.0,
+                    'remaining_cod_amount' => 0.0,
+                    'charge_gateway' => 'wallet',
+                ];
+            } else {
+                try {
+                    $paymentMeta = $splitter->validateMethodForGroup($group, $selectedMethod, $depositGateway);
+                } catch (ValidationException $e) {
+                    return response()->json([
+                        'error' => true,
+                        'message' => collect($e->errors())->flatten()->first() ?: 'Invalid payment method.',
+                        'language_message_key' => 'invalid_payment_method',
+                        'code' => 102,
+                    ]);
+                }
+            }
+
+            $manualFields = [];
+            $manualMethodId = $manualService->parseMethodId($selectedMethod);
+            if ($manualMethodId !== null) {
+                $manualMethod = PaymentMethod::find($manualMethodId);
+                if (!$manualMethod) {
+                    return response()->json([
+                        'error' => true,
+                        'message' => __('Selected manual payment method was not found.'),
+                        'code' => 102,
+                    ]);
+                }
+                try {
+                    $receiptFile = $request->file('payment_receipt');
+                    $referenceNumber = $request->input('payment_reference_number');
+                    $manualService->validateSubmission($manualMethod, $referenceNumber, $receiptFile);
+                    $manualFields = [
+                        'manual_payment_method_id' => $manualMethod->id,
+                        'payment_reference_number' => $referenceNumber !== null ? trim((string) $referenceNumber) : null,
+                        'payment_receipt_path' => $receiptFile ? $manualService->storeReceipt($receiptFile, $user_id) : null,
+                    ];
+                } catch (ValidationException $e) {
+                    return response()->json([
+                        'error' => true,
+                        'message' => collect($e->errors())->flatten()->first() ?: 'Manual payment validation failed.',
+                        'code' => 102,
+                    ]);
+                }
+            }
+
+            $effectiveGateway = strtolower((string) ($paymentMeta['charge_gateway'] ?? $selectedMethod));
+            $depositPaid = !empty($paymentMeta['requires_online_deposit']) && in_array($effectiveGateway, ['razorpay', 'paystack', 'stripe', 'paypal', 'phonepe'], true)
+                ? 1
+                : 0;
+
+            $orderPayload = array_merge($baseData, $manualFields, [
+                'payment_method' => $request->input('payment_method') ?: $selectedMethod,
+                'deposit_amount' => $paymentMeta['deposit_amount'] ?? 0,
+                'deposit_paid' => $depositPaid,
+                'remaining_cod_amount' => $paymentMeta['remaining_cod_amount'] ?? 0,
+            ]);
+
+            try {
+                $outcome = DB::transaction(function () use (
+                    $orderPayload,
+                    $effectiveGateway,
+                    $paymentMeta,
+                    $tabbyService,
+                    $tamaraService,
+                    $request,
+                    $transactionController,
+                    $user_id,
+                    $language_code,
+                    $manualMethodId
+                ) {
+                    $res = app(OrderService::class)->placeOrder($orderPayload, 1, $language_code ?? '');
+                    if ($res instanceof \Illuminate\Http\JsonResponse) {
+                        $res = $res->getData(true);
+                    }
+                    if (empty($res) || !empty($res['error'])) {
+                        return ['res' => $res, 'bnpl' => null];
+                    }
+
+                    $orderId = (int) ($res['order_id'] ?? 0);
+                    $order = $orderId > 0 ? Order::find($orderId) : null;
+                    $bnplSession = null;
+
+                    if ($order && $effectiveGateway === 'tabby') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tabbyService->initiate($order, $chargeAmount);
+                    } elseif ($order && $effectiveGateway === 'tamara') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tamaraService->initiate($order, $chargeAmount);
+                    }
+
+                    $recordedMethod = strtolower((string) ($orderPayload['payment_method'] ?? ''));
+                    if (
+                        $orderId > 0 &&
+                        (
+                            in_array($recordedMethod, ['bank_transfer', 'direct_bank_transfer', 'stripe', 'phonepe', 'paypal', 'paystack', 'razorpay', 'tabby', 'tamara'], true) ||
+                            $manualMethodId !== null ||
+                            !empty($paymentMeta['requires_online_deposit'])
+                        )
+                    ) {
+                        $orderTotalAmt = (float) ($res['final_total'] ?? 0);
+                        [$txnId, $txnStatus, $txnMessage, $txnType, $txnAmount] = $this->resolveApiTransactionMeta(
+                            $request,
+                            $recordedMethod,
+                            $effectiveGateway,
+                            $orderTotalAmt,
+                            $paymentMeta,
+                            $bnplSession
+                        );
+                        $transactionController->store(new Request([
+                            'status' => $txnStatus,
+                            'txn_id' => $txnId,
+                            'message' => $txnMessage,
+                            'order_id' => $orderId,
+                            'user_id' => $user_id,
+                            'type' => $txnType,
+                            'amount' => $txnAmount,
+                        ]));
+                    }
+
+                    return ['res' => $res, 'bnpl' => $bnplSession];
+                });
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'error' => true,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+
+            $res = $outcome['res'] ?? [];
+            if (empty($res) || !empty($res['error'])) {
+                return response()->json($res ?: ['error' => true, 'message' => 'Failed to place order.']);
+            }
+
+            $bnpl = $outcome['bnpl'];
+            if ($bnpl) {
+                $res['redirect_url'] = $bnpl->checkoutUrl;
+                $res['checkout_url'] = $bnpl->checkoutUrl;
+                $res['gateway_session_id'] = $bnpl->sessionId;
+                $res['gateway_payment_id'] = $bnpl->paymentId ?? ($bnpl->tamaraOrderId ?? null);
+            }
+            $res['payment_method'] = $orderPayload['payment_method'];
+            $res['deposit_amount'] = $paymentMeta['deposit_amount'] ?? 0;
+            $res['remaining_cod_amount'] = $paymentMeta['remaining_cod_amount'] ?? 0;
+
+            return response()->json($res);
+        }
+
+        // Split-order path
+        $groups = $cartAnalysis['groups'] ?? [];
+        $splitMethods = $this->decodeApiArrayInput($request->input('split_payment_methods'));
+        $splitDepositGateways = $this->decodeApiArrayInput($request->input('split_deposit_gateways'));
+        $splitReferences = $this->decodeApiArrayInput($request->input('split_payment_references'));
+        $splitReceipts = $request->file('split_payment_receipts', []);
+
+        $groupSelections = [];
+        $manualPayloadsByGroup = [];
+
+        foreach ($groups as $idx => $group) {
+            $gIndex = $group['group_index'] ?? ($idx + 1);
+            $rawMethod = $splitMethods[$gIndex]
+                ?? $splitMethods[(string) $gIndex]
+                ?? $splitMethods[$idx]
+                ?? ($request->input('payment_method') ?: ($group['default_payment_method'] ?? ''));
+
+            $method = strtolower(trim((string) $rawMethod));
+            if ($method === 'bank_transfer') {
+                $method = 'direct_bank_transfer';
+            }
+
+            $depositGw = $splitDepositGateways[$gIndex]
+                ?? $splitDepositGateways[(string) $gIndex]
+                ?? $splitDepositGateways[$idx]
+                ?? $request->input('deposit_gateway');
+
+            try {
+                $meta = $splitter->validateMethodForGroup($group, $method, $depositGw);
+            } catch (ValidationException $e) {
+                return response()->json([
+                    'error' => true,
+                    'message' => collect($e->errors())->flatten()->first() ?: 'Invalid payment method for shipment #' . $gIndex,
+                    'code' => 102,
+                ]);
+            }
+
+            $groupSelections[$gIndex] = [
+                'payment_method' => $method,
+                'deposit_gateway' => $depositGw,
+                'validated_meta' => $meta,
+            ];
+
+            $manualId = $manualService->parseMethodId($method);
+            if ($manualId !== null) {
+                $manualMethod = PaymentMethod::find($manualId);
+                if (!$manualMethod) {
+                    return response()->json([
+                        'error' => true,
+                        'message' => __('Selected manual payment method was not found.'),
+                        'code' => 102,
+                    ]);
+                }
+                $ref = $splitReferences[$gIndex]
+                    ?? $splitReferences[(string) $gIndex]
+                    ?? $splitReferences[$idx]
+                    ?? $request->input('payment_reference_number');
+                $file = $splitReceipts[$gIndex]
+                    ?? $splitReceipts[$idx]
+                    ?? $request->file('payment_receipt');
+
+                try {
+                    $manualService->validateSubmission($manualMethod, $ref, $file);
+                    $manualPayloadsByGroup[$gIndex] = [
+                        'manual_payment_method_id' => $manualMethod->id,
+                        'payment_reference_number' => $ref !== null ? trim((string) $ref) : null,
+                        'payment_receipt_path' => $file ? $manualService->storeReceipt($file, $user_id) : null,
+                    ];
+                } catch (ValidationException $e) {
+                    return response()->json([
+                        'error' => true,
+                        'message' => collect($e->errors())->flatten()->first() ?: 'Manual payment validation failed.',
+                        'code' => 102,
+                    ]);
+                }
+            }
+        }
+
+        $totalDeliveryCharge = (float) str_replace(',', '', (string) ($baseData['delivery_charge'] ?? 0));
+        $totalDiscount = (float) ($baseData['discount'] ?? 0);
+        $totalWalletUsed = (float) ($baseData['wallet_balance_used'] ?? 0);
+        $groupCount = count($groups);
+        $allocIndex = 0;
+        $remDelivery = $totalDeliveryCharge;
+        $remDiscount = $totalDiscount;
+        $remWallet = $totalWalletUsed;
+        $redirectUrl = null;
+        $checkoutUrls = [];
+
+        try {
+            $splitResult = $splitter->splitAndPlaceOrders(
+                $groups,
+                $groupSelections,
+                function (array $group, array $paymentMeta, string $splitGroupId) use (
+                    &$allocIndex,
+                    $groupCount,
+                    &$remDelivery,
+                    &$remDiscount,
+                    &$remWallet,
+                    $totalDeliveryCharge,
+                    $totalDiscount,
+                    $totalWalletUsed,
+                    $baseData,
+                    $manualPayloadsByGroup,
+                    $tabbyService,
+                    $tamaraService,
+                    $request,
+                    $transactionController,
+                    $user_id,
+                    $language_code,
+                    &$redirectUrl,
+                    &$checkoutUrls
+                ) {
+                    $allocIndex++;
+                    $isLast = ($allocIndex === $groupCount);
+                    $proportion = (float) ($paymentMeta['proportion'] ?? (1 / max(1, $groupCount)));
+
+                    $subDelivery = $isLast ? round($remDelivery, 2) : round($totalDeliveryCharge * $proportion, 2);
+                    $subDiscount = $isLast ? round($remDiscount, 2) : round($totalDiscount * $proportion, 2);
+                    $subWallet = $isLast ? round($remWallet, 2) : round($totalWalletUsed * $proportion, 2);
+                    $remDelivery -= $subDelivery;
+                    $remDiscount -= $subDiscount;
+                    $remWallet -= $subWallet;
+
+                    $variantIds = [];
+                    $productTypes = [];
+                    $quantities = [];
+                    foreach ($group['items'] as $entry) {
+                        $variantIds[] = $entry['product_variant_id'];
+                        $productTypes[] = $entry['cart_product_type'];
+                        $quantities[] = $entry['quantity'];
+                    }
+
+                    $gIndex = $group['group_index'];
+                    $selectedMethod = $paymentMeta['payment_method'];
+                    $effectiveGateway = strtolower((string) ($paymentMeta['charge_gateway'] ?? $selectedMethod));
+                    $manualFields = $manualPayloadsByGroup[$gIndex] ?? [];
+
+                    $subPayload = array_merge($baseData, $manualFields, [
+                        'product_variant_id' => implode(',', $variantIds),
+                        'cart_product_type' => implode(',', $productTypes),
+                        'product_type' => implode(',', $productTypes),
+                        'quantity' => implode(',', $quantities),
+                        'delivery_charge' => $subDelivery,
+                        'discount' => $subDiscount,
+                        'promo_code_id' => '',
+                        'is_wallet_used' => $subWallet > 0 ? 1 : 0,
+                        'wallet_balance_used' => $subWallet,
+                        'payment_method' => $selectedMethod,
+                        'skip_min_cart_check' => true,
+                        'deposit_amount' => $paymentMeta['deposit_amount'] ?? 0,
+                        'deposit_paid' => 0,
+                        'remaining_cod_amount' => $paymentMeta['remaining_cod_amount'] ?? 0,
+                        'split_group_id' => $splitGroupId,
+                        'is_split_order' => true,
+                        'split_reason' => $paymentMeta['split_reason'] ?? 'conflicting_payment_policies',
+                    ]);
+
+                    $res = app(OrderService::class)->placeOrder($subPayload, 1, $language_code ?? '');
+                    if ($res instanceof \Illuminate\Http\JsonResponse) {
+                        $res = $res->getData(true);
+                    }
+                    if (empty($res) || !empty($res['error'])) {
+                        throw new \RuntimeException($res['message'] ?? 'Failed to place split shipment order.');
+                    }
+
+                    $orderId = (int) ($res['order_id'] ?? 0);
+                    $order = $orderId > 0 ? Order::find($orderId) : null;
+                    $bnplSession = null;
+
+                    if ($order && $effectiveGateway === 'tabby') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tabbyService->initiate($order, $chargeAmount);
+                        $checkoutUrls[$gIndex] = $bnplSession->checkoutUrl;
+                        if ($redirectUrl === null) {
+                            $redirectUrl = $bnplSession->checkoutUrl;
+                        }
+                    } elseif ($order && $effectiveGateway === 'tamara') {
+                        $chargeAmount = !empty($paymentMeta['requires_online_deposit'])
+                            ? (float) $paymentMeta['charge_amount']
+                            : null;
+                        $bnplSession = $tamaraService->initiate($order, $chargeAmount);
+                        $checkoutUrls[$gIndex] = $bnplSession->checkoutUrl;
+                        if ($redirectUrl === null) {
+                            $redirectUrl = $bnplSession->checkoutUrl;
+                        }
+                    }
+
+                    if (
+                        $orderId > 0 &&
+                        (
+                            in_array($selectedMethod, ['direct_bank_transfer', 'stripe', 'phonepe', 'paypal', 'paystack', 'razorpay', 'tabby', 'tamara'], true) ||
+                            str_starts_with($selectedMethod, 'manual_') ||
+                            !empty($paymentMeta['requires_online_deposit'])
+                        )
+                    ) {
+                        $subTotalAmt = (float) ($res['final_total'] ?? $group['subtotal']);
+                        [$txnId, $txnStatus, $txnMessage, $txnType, $txnAmount] = $this->resolveApiTransactionMeta(
+                            $request,
+                            $selectedMethod,
+                            $effectiveGateway,
+                            $subTotalAmt,
+                            $paymentMeta,
+                            $bnplSession
+                        );
+                        $transactionController->store(new Request([
+                            'status' => $txnStatus,
+                            'txn_id' => $txnId,
+                            'message' => $txnMessage,
+                            'order_id' => $orderId,
+                            'user_id' => $user_id,
+                            'type' => $txnType,
+                            'amount' => $txnAmount,
+                        ]));
+                    }
+
+                    return $res;
+                },
+                (string) ($cartAnalysis['split_reason'] ?? 'conflicting_payment_policies')
+            );
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => true,
+                'message' => $e->getMessage(),
+            ]);
+        }
+
+        $orderIds = collect($splitResult['orders'] ?? [])->pluck('order_id')->filter()->values()->all();
+        $firstOrder = $splitResult['orders'][0] ?? [];
+
+        return response()->json([
+            'error' => false,
+            'message' => $cartAnalysis['split_notice'] ?? 'Orders Placed Successfully',
+            'order_id' => $orderIds[0] ?? ($firstOrder['order_id'] ?? null),
+            'order_ids' => $orderIds,
+            'is_split_order' => true,
+            'split_group_id' => $splitResult['split_group_id'],
+            'split_notice' => $cartAnalysis['split_notice'],
+            'redirect_url' => $redirectUrl,
+            'checkout_url' => $redirectUrl,
+            'checkout_urls' => $checkoutUrls,
+            'orders' => $splitResult['orders'],
+            'final_total' => collect($splitResult['orders'] ?? [])->sum('final_total'),
+        ]);
+    }
+
+    protected function decodeApiArrayInput(mixed $value): array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (is_string($value) && trim($value) !== '') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        return [];
+    }
+
+    protected function resolveApiTransactionMeta(
+        Request $request,
+        string $recordedMethod,
+        string $effectiveGateway,
+        float $orderTotal,
+        array $paymentMeta,
+        mixed $bnplSession = null
+    ): array {
+        $txnType = !empty($paymentMeta['requires_online_deposit']) ? $effectiveGateway : $recordedMethod;
+        $txnAmount = !empty($paymentMeta['requires_online_deposit'])
+            ? (float) ($paymentMeta['charge_amount'] ?? $orderTotal)
+            : $orderTotal;
+
+        $txnId = null;
+        $status = 'awaiting';
+        $message = 'Payment Is Pending';
+
+        if ($effectiveGateway === 'phonepe') {
+            $txnId = $request->input('phonepe_transaction_id');
+        } elseif ($effectiveGateway === 'paypal') {
+            $txnId = $request->input('paypal_transaction_id');
+        } elseif ($effectiveGateway === 'paystack') {
+            $txnId = $request->input('paystack_reference');
+            $status = 'success';
+            $message = 'Payment Successfully';
+        } elseif ($effectiveGateway === 'stripe') {
+            $txnId = $request->input('stripe_payment_id');
+            $status = 'success';
+            $message = 'Payment Successfully';
+        } elseif ($effectiveGateway === 'razorpay') {
+            $txnId = $request->input('razorpay_payment_id');
+            $status = 'success';
+            $message = 'Payment Successfully';
+        } elseif ($effectiveGateway === 'tabby' && $bnplSession) {
+            $txnId = $bnplSession->paymentId ?? null;
+            $message = 'Tabby session initiated';
+        } elseif ($effectiveGateway === 'tamara' && $bnplSession) {
+            $txnId = $bnplSession->tamaraOrderId ?? null;
+            $message = 'Tamara session initiated';
+        } elseif (str_starts_with($recordedMethod, 'manual_')) {
+            $txnId = $request->input('payment_reference_number');
+            $message = 'Manual payment proof submitted';
+        }
+
+        return [$txnId, $status, $message, $txnType, $txnAmount];
+    }
+
+    public function get_manual_payment_methods(Request $request)
+    {
+        $languageCode = $request->attributes->get('language_code');
+        $methods = app(ManualPaymentService::class)
+            ->activeMethods($languageCode)
+            ->values()
+            ->all();
+
+        return response()->json([
+            'error' => false,
+            'message' => __('Manual payment methods retrieved successfully.'),
+            'data' => $methods,
+        ]);
+    }
+
+    public function tabby_initiate(Request $request)
+    {
+        $rules = [
+            'order_id' => 'required|integer|exists:orders,id',
+            'amount' => 'nullable|numeric|min:0.01',
+        ];
+        if ($response = $this->HandlesValidation($request, $rules, [], null, true)) {
+            return $response;
+        }
+
+        $userId = auth('sanctum')->id() ?? auth()->id();
+        $order = Order::findOrFail((int) $request->input('order_id'));
+        if ((int) $order->user_id !== (int) $userId) {
+            return response()->json([
+                'error' => true,
+                'message' => __('Unauthorized order access.'),
+            ], 403);
+        }
+
+        $tabbyService = app(TabbyPaymentService::class);
+        if (!$tabbyService->isEnabled()) {
+            return response()->json([
+                'error' => true,
+                'message' => __('Tabby payment gateway is currently disabled.'),
+            ], 422);
+        }
+
+        try {
+            $chargeAmount = $request->filled('amount') ? (float) $request->input('amount') : null;
+            $session = $tabbyService->initiate($order, $chargeAmount);
+
+            return response()->json([
+                'error' => false,
+                'message' => __('Tabby checkout session created.'),
+                'data' => $session->toArray(),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => true,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function tamara_initiate(Request $request)
+    {
+        $rules = [
+            'order_id' => 'required|integer|exists:orders,id',
+            'amount' => 'nullable|numeric|min:0.01',
+        ];
+        if ($response = $this->HandlesValidation($request, $rules, [], null, true)) {
+            return $response;
+        }
+
+        $userId = auth('sanctum')->id() ?? auth()->id();
+        $order = Order::findOrFail((int) $request->input('order_id'));
+        if ((int) $order->user_id !== (int) $userId) {
+            return response()->json([
+                'error' => true,
+                'message' => __('Unauthorized order access.'),
+            ], 403);
+        }
+
+        $tamaraService = app(TamaraPaymentService::class);
+        if (!$tamaraService->isEnabled()) {
+            return response()->json([
+                'error' => true,
+                'message' => __('Tamara payment gateway is currently disabled.'),
+            ], 422);
+        }
+
+        try {
+            $chargeAmount = $request->filled('amount') ? (float) $request->input('amount') : null;
+            $session = $tamaraService->initiate($order, $chargeAmount);
+
+            return response()->json([
+                'error' => false,
+                'message' => __('Tamara checkout session created.'),
+                'data' => $session->toArray(),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => true,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function send_manual_payment_proof(Request $request)
+    {
+        $rules = [
+            'order_id' => 'required|integer|exists:orders,id',
+            'manual_payment_method_id' => 'nullable|integer|exists:payment_methods,id',
+            'payment_reference_number' => 'nullable|string|max:191',
+            'payment_receipt' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+        ];
+        if ($response = $this->HandlesValidation($request, $rules, [], null, true)) {
+            return $response;
+        }
+
+        $userId = auth('sanctum')->id() ?? auth()->id();
+        $order = Order::findOrFail((int) $request->input('order_id'));
+        if ((int) $order->user_id !== (int) $userId) {
+            return response()->json([
+                'error' => true,
+                'message' => __('Unauthorized order access.'),
+            ], 403);
+        }
+
+        $manualService = app(ManualPaymentService::class);
+        $methodId = (int) ($request->input('manual_payment_method_id')
+            ?: $order->manual_payment_method_id
+            ?: ($manualService->parseMethodId($order->payment_method) ?? 0));
+
+        $method = $methodId > 0 ? PaymentMethod::find($methodId) : null;
+        if (!$method) {
+            return response()->json([
+                'error' => true,
+                'message' => __('Manual payment method not found for this order.'),
+            ], 404);
+        }
+
+        try {
+            $updated = $manualService->attachToOrder(
+                $order,
+                $method,
+                $request->input('payment_reference_number'),
+                $request->file('payment_receipt')
+            );
+        } catch (ValidationException $e) {
+            return response()->json([
+                'error' => true,
+                'message' => collect($e->errors())->flatten()->first() ?: 'Invalid manual payment proof.',
+            ], 422);
+        }
+
+        $receiptUrl = $updated->payment_receipt_path
+            ? asset('storage/' . ltrim($updated->payment_receipt_path, '/'))
+            : null;
+
+        return response()->json([
+            'error' => false,
+            'message' => __('Manual payment proof submitted successfully.'),
+            'data' => [
+                'order_id' => $updated->id,
+                'manual_payment_method_id' => $updated->manual_payment_method_id,
+                'payment_reference_number' => $updated->payment_reference_number,
+                'payment_receipt_path' => $updated->payment_receipt_path,
+                'payment_receipt_url' => $receiptUrl,
+            ],
+        ]);
     }
 }

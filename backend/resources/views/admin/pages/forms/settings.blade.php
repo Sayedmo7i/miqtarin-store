@@ -151,6 +151,24 @@
             </div>
 
             <div class="col-sm-6 col-lg-3">
+                <a href="{{ route('admin.manual_payment_methods.index') }}" class="text-decoration-none">
+                    <div class="card h-100 flip_icon_card">
+                        <div class="p-4 pb-0">
+                            <div class="setting_icons_div d-flex justify-content-center align-items-center">
+                                <i class='bx bx-qr-scan setting_icons'></i>
+                            </div>
+                        </div>
+                        <div class="card-body d-flex align-items-center">
+                            <h5 class="card-title m-0 mx-2 setting_card_title">
+                                {{ labels('admin_labels.manual_payment_methods', 'Manual Payment Methods') }}
+                            </h5>
+                            <i class='bx bx-chevron-right'></i>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
                 <a href="/admin/settings/pusher_setting" class="text-decoration-none">
                     <div class="card h-100 flip_icon_card">
                         <div class="p-4 pb-0">

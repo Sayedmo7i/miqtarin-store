@@ -635,6 +635,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                @include('admin.pages.forms.partials.product_payment_policy', ['product' => $data])
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mt-7 ">

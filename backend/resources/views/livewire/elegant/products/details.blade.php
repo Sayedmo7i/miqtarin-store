@@ -198,6 +198,9 @@
                             @endif
                         </div>
 
+                        @include('frontend.partials.tabby-widget', ['product_details' => $product_details])
+                        @include('frontend.partials.tamara-widget', ['product_details' => $product_details])
+
                         {{-- @dd($product_details); --}}
                         <div class="mb-10px text-muted">{{ $product_details->short_description }}</div>
                         <hr class="light-hr" />

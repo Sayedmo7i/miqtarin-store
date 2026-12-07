@@ -982,6 +982,18 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/settings/payment_settings*') ? 'active' : '' }}"
+                                href="{{ route('payment_settings') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.payment_settings', 'Payment Methods') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/payment/manual_methods*') ? 'active' : '' }}"
+                                href="{{ route('admin.manual_payment_methods.index') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.manual_payment_methods', 'Manual Payment Methods') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link {{ Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*') ? 'active' : '' }}"
                                 href="{{ route('ai_settings') }}">
                                 <span class="nav-link-text">{{ labels('admin_labels.ai_setting', 'AI Setting') }}</span>

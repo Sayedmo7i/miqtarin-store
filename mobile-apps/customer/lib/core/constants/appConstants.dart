@@ -75,6 +75,9 @@ const String stripeKey = "stripe";
 const String cashOnDeliveryKey = "cash_on_delivery";
 const String codKey = "cod";
 const String bankTransferKey = "bank_transfer";
+const String directBankTransferKey = "direct_bank_transfer";
+const String tabbyGatewayKey = "tabby";
+const String tamaraGatewayKey = "tamara";
 // Map for display names
 const Map<String, String> paymentGatewayDisplayNames = {
   paypalKey: "PayPal",
@@ -82,9 +85,12 @@ const Map<String, String> paymentGatewayDisplayNames = {
   razorpayKey: "Razorpay",
   paystackKey: "Paystack",
   stripeKey: "Stripe",
+  tabbyGatewayKey: "Tabby",
+  tamaraGatewayKey: "Tamara",
   cashOnDeliveryKey: "Cash on Delivery",
   codKey: "COD",
   bankTransferKey: "Bank Transfer",
+  directBankTransferKey: "Bank Transfer",
 };
 
 const String productDeeplink = "products";

@@ -122,6 +122,46 @@ class GetUserCartCubit extends Cubit<GetUserCartState> {
     _checkoutState.selectedPaymentMethod = paymentModel;
   }
 
+  setDepositGateway(String? gateway) {
+    _checkoutState.depositGateway = gateway;
+  }
+
+  setManualReferenceNumber(String? reference) {
+    _checkoutState.manualReferenceNumber = reference;
+  }
+
+  setManualReceiptPath(String? path) {
+    _checkoutState.manualReceiptPath = path;
+  }
+
+  setSplitPaymentMethod(int groupIndex, String methodCode) {
+    _checkoutState.splitPaymentMethods[groupIndex] = methodCode;
+  }
+
+  setSplitDepositGateway(int groupIndex, String? gateway) {
+    if (gateway == null || gateway.isEmpty) {
+      _checkoutState.splitDepositGateways.remove(groupIndex);
+    } else {
+      _checkoutState.splitDepositGateways[groupIndex] = gateway;
+    }
+  }
+
+  setSplitManualReference(int groupIndex, String? reference) {
+    if (reference == null || reference.trim().isEmpty) {
+      _checkoutState.splitManualReferences.remove(groupIndex);
+    } else {
+      _checkoutState.splitManualReferences[groupIndex] = reference.trim();
+    }
+  }
+
+  setSplitManualReceipt(int groupIndex, String? path) {
+    if (path == null || path.isEmpty) {
+      _checkoutState.splitManualReceipts.remove(groupIndex);
+    } else {
+      _checkoutState.splitManualReceipts[groupIndex] = path;
+    }
+  }
+
   useWalletBalance(
     bool useWalletBalance,
     double walletBalance, {
