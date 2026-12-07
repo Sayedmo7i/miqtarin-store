@@ -587,6 +587,9 @@ class SettingController extends Controller
             $request->phonepe_method == '0' && $request->paypal_method == '0' && $request->razorpay_method == '0'
             && $request->paystack_method == '0' && $request->stripe_method == '0'
             && $request->cod_method == '0'
+            && ($request->direct_bank_transfer_method ?? '0') == '0'
+            && ($request->tabby_method ?? '0') == '0'
+            && ($request->tamara_method ?? '0') == '0'
         ) {
             $response = [
                 'error' => true,
@@ -671,18 +674,39 @@ class SettingController extends Controller
                 return $response;
             }
         }
+        if ($request->tabby_method == '1') {
+            $rules = [
+                'tabby_mode' => 'required|in:sandbox,production',
+                'tabby_merchant_code' => 'required|string',
+                'tabby_public_key' => 'required|string',
+                'tabby_secret_key' => 'required|string',
+            ];
+
+            if ($response = $this->HandlesValidation($request, $rules)) {
+                return $response;
+            }
+        }
+        if ($request->tamara_method == '1') {
+            $rules = [
+                'tamara_mode' => 'required|in:sandbox,production',
+                'tamara_merchant_code' => 'required|string',
+                'tamara_public_key' => 'required|string',
+                'tamara_secret_key' => 'required|string',
+            ];
+
+            if ($response = $this->HandlesValidation($request, $rules)) {
+                return $response;
+            }
+        }
         // Prepare the data to be stored
         $data = [
             'variable' => 'payment_method',
             'value' => json_encode([
                 'phonepe_method' => isset($request->phonepe_method) && $request->phonepe_method == "1" ? 1 : 0,
                 'phonepe_mode' => $request->phonepe_mode,
-                'phonepe_merchant_id' => $request->phonepe_merchant_id,
-                // 'phonepe_salt_index' => $request->phonepe_salt_index,
-                // 'phonepe_salt_key' => $request->phonepe_salt_key,
+                'phonepe_merchant_id' => $request->phonepe_merchant_id ?? "",
                 'phonepe_client_id' => $request->phonepe_client_id ?? "",
                 'phonepe_client_secret' => $request->phonepe_client_secret ?? "",
-                'phonepe_merchant_id' => $request->phonepe_merchant_id ?? "",
                 'paypal_method' => isset($request->paypal_method) && $request->paypal_method == "1" ? 1 : 0,
                 'paypal_mode' => $request->paypal_mode,
                 'paypal_business_email' => $request->paypal_business_email,
@@ -702,7 +726,6 @@ class SettingController extends Controller
                 'stripe_secret_key' => $request->stripe_secret_key,
                 'stripe_webhook_secret_key' => $request->stripe_webhook_secret_key,
                 'stripe_currency_code' => $request->stripe_currency_code,
-                'notes' => $request->notes,
                 'cod_method' => isset($request->cod_method) && $request->cod_method == "1" ? 1 : 0,
                 'direct_bank_transfer_method' => isset($request->direct_bank_transfer_method) && $request->direct_bank_transfer_method == "1" ? 1 : 0,
                 'account_name' => $request->account_name,
@@ -710,6 +733,20 @@ class SettingController extends Controller
                 'bank_name' => $request->bank_name,
                 'bank_code' => $request->bank_code,
                 'notes' => $request->notes,
+                'tabby_method' => isset($request->tabby_method) && $request->tabby_method == "1" ? 1 : 0,
+                'tabby_mode' => $request->tabby_mode ?? 'sandbox',
+                'tabby_merchant_code' => $request->tabby_merchant_code ?? '',
+                'tabby_public_key' => $request->tabby_public_key ?? '',
+                'tabby_secret_key' => $request->tabby_secret_key ?? '',
+                'tabby_webhook_secret' => $request->tabby_webhook_secret ?? '',
+                'tabby_currency' => $request->tabby_currency ?? 'SAR',
+                'tamara_method' => isset($request->tamara_method) && $request->tamara_method == "1" ? 1 : 0,
+                'tamara_mode' => $request->tamara_mode ?? 'sandbox',
+                'tamara_merchant_code' => $request->tamara_merchant_code ?? '',
+                'tamara_public_key' => $request->tamara_public_key ?? '',
+                'tamara_secret_key' => $request->tamara_secret_key ?? '',
+                'tamara_notification_token' => $request->tamara_notification_token ?? '',
+                'tamara_currency' => $request->tamara_currency ?? 'SAR',
             ], JSON_UNESCAPED_SLASHES),
         ];
         // Check if settings already exist in the database

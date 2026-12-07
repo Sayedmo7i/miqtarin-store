@@ -5,7 +5,6 @@ import 'package:eshop_plus/ui/cart/blocs/manageCartCubit.dart';
 import 'package:eshop_plus/ui/cart/blocs/placeOrderCubit.dart';
 import 'package:eshop_plus/ui/cart/blocs/removeProductFromCartCubit.dart';
 import 'package:eshop_plus/commons/blocs/settingsAndLanguagesCubit.dart';
-import 'package:eshop_plus/ui/cart/models/cart.dart';
 import 'package:eshop_plus/ui/cart/widgets/deliveryAddressWidget.dart';
 import 'package:eshop_plus/commons/product/models/product.dart';
 import 'package:eshop_plus/ui/cart/widgets/cartProductList.dart';
@@ -160,8 +159,12 @@ class _FinalCartScreenState extends State<FinalCartScreen> {
   }
 
   paymentModeContainer() {
-    CartCheckoutState checkout = context.read<GetUserCartCubit>().getCheckoutState();
-    if (checkout.selectedPaymentMethod != null || checkout.useWalletBalance == true) {
+    final cart = context.read<GetUserCartCubit>().getCartDetail();
+    final checkout = context.read<GetUserCartCubit>().getCheckoutState();
+    final analysis = cart.cartAnalysis;
+    final langs = context.read<SettingsAndLanguagesCubit>();
+
+    if (analysis != null && analysis.requiresSplit && analysis.groups.isNotEmpty) {
       return commonContainer(
         context,
         paymentModeKey,
@@ -171,16 +174,83 @@ class _FinalCartScreenState extends State<FinalCartScreen> {
           ),
           child: GestureDetector(
             onTap: () => widget.onInstAdded?.call(2),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: CustomTextContainer(
-                    textKey: checkout.useWalletBalance == true
-                        ? walletKey
-                        : paymentGatewayDisplayNames[checkout.selectedPaymentMethod!.name.toString()]!,
-                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...analysis.groups.map((group) {
+                  final code = checkout.splitPaymentMethods[group.groupIndex] ??
+                      group.defaultPaymentMethod;
+                  final display =
+                      paymentGatewayDisplayNames[code] ?? code.toUpperCase();
+                  final depositGw =
+                      checkout.splitDepositGateways[group.groupIndex];
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '#${group.groupIndex} ${group.label} — ${langs.getTranslatedValue(labelKey: display)}'
+                            '${(code == codKey && group.requiresDeposit && depositGw != null) ? ' (+${langs.getTranslatedValue(labelKey: paymentGatewayDisplayNames[depositGw] ?? depositGw)})' : ''}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_ios, size: 16),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (checkout.selectedPaymentMethod != null ||
+        checkout.useWalletBalance == true) {
+      final method = checkout.selectedPaymentMethod;
+      final label = checkout.useWalletBalance == true
+          ? walletKey
+          : (method?.displayTitle ?? '');
+      final showDeposit =
+          method?.canonicalCode == codKey &&
+          analysis != null &&
+          analysis.requiresDeposit &&
+          analysis.totalDepositAmount > 0;
+
+      return commonContainer(
+        context,
+        paymentModeKey,
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: appContentHorizontalPadding,
+          ),
+          child: GestureDetector(
+            onTap: () => widget.onInstAdded?.call(2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: CustomTextContainer(textKey: label),
+                    ),
+                    const Icon(Icons.arrow_forward_ios),
+                  ],
                 ),
-                const Icon(Icons.arrow_forward_ios),
+                if (showDeposit) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${langs.getTranslatedValue(labelKey: depositRequiredNoticeKey)}: '
+                    '${Utils.priceWithCurrencySymbol(price: analysis.totalDepositAmount, context: context)}'
+                    '${checkout.depositGateway != null ? ' (${langs.getTranslatedValue(labelKey: paymentGatewayDisplayNames[checkout.depositGateway!] ?? checkout.depositGateway!)})' : ''}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

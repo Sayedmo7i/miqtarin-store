@@ -118,7 +118,7 @@
     <div class="container-fluid">
         <!--Checkout Content-->
         @if (count($cart_data['cart_items'] ?? []) > 0)
-            <form action="{{ Route('cart.place_order') }}" method="POST" id="place_order_form">
+            <form action="{{ Route('cart.place_order') }}" method="POST" id="place_order_form" enctype="multipart/form-data">
                 @csrf
                 <div class="row">
                     <div class="col-lg-6 col-md-6 col-sm-12">
@@ -349,173 +349,474 @@
                             </div>
                         </div>
                         <!--Payment Methods-->
-                        <div wire:ignore class="block mb-3 payment-methods mb-4 payment-type">
-                            <div class="block-content">
-                                <h3 class="title mb-3 text-uppercase">
-                                    {{ labels('front_messages.payment_methods', 'Payment Methods') }}</h3>
-                                @php
-                                    $codAllowedForAll = collect($cart_data['cart_items'])->every(function ($item) {
-                                        $product = $item['product'] ?? ($item['comboproduct'] ?? null);
+                        @php
+                            $cartAnalysis = $cart_analysis ?? [
+                                'requires_split' => false,
+                                'split_notice' => null,
+                                'allowed_payment_methods' => [],
+                                'requires_deposit' => false,
+                                'total_deposit_amount' => 0,
+                                'deposit_notes' => [],
+                                'groups' => [],
+                            ];
+                            $requiresSplit = !empty($cartAnalysis['requires_split']);
+                            $allowedMethods = $cartAnalysis['allowed_payment_methods'] ?? [];
+                            $isMethodAllowed = function (string $code) use ($allowedMethods): bool {
+                                if (empty($allowedMethods)) {
+                                    return true;
+                                }
+                                if ($code === 'bank_transfer' && in_array('direct_bank_transfer', $allowedMethods, true)) {
+                                    return true;
+                                }
+                                return in_array($code, $allowedMethods, true);
+                            };
+                            $manualMethodsList = $manual_payment_methods ?? [];
+                            $tabbyEnabled = !empty($tabby_config['enabled']) && $isMethodAllowed('tabby');
+                            $tamaraEnabled = !empty($tamara_config['enabled']) && $isMethodAllowed('tamara');
+                            $installmentPrice = (float) ($final_total ?? 0);
+                            $onlineDepositOptions = [];
+                            if (!empty($tabby_config['enabled'])) {
+                                $onlineDepositOptions['tabby'] = 'Tabby';
+                            }
+                            if (!empty($tamara_config['enabled'])) {
+                                $onlineDepositOptions['tamara'] = 'Tamara';
+                            }
+                            if (!empty($payment_method->stripe_method) && $payment_method->stripe_method == 1) {
+                                $onlineDepositOptions['stripe'] = labels('front_messages.stripe', 'Stripe');
+                            }
+                            if (!empty($payment_method->paypal_method) && $payment_method->paypal_method == 1) {
+                                $onlineDepositOptions['paypal'] = labels('front_messages.paypal', 'PayPal');
+                            }
+                            if (!empty($payment_method->razorpay_method) && $payment_method->razorpay_method == 1) {
+                                $onlineDepositOptions['razorpay'] = labels('front_messages.razorpay', 'Razorpay');
+                            }
+                            if (!empty($payment_method->paystack_method) && $payment_method->paystack_method == 1) {
+                                $onlineDepositOptions['paystack'] = labels('front_messages.paystack', 'Paystack');
+                            }
+                            if (!empty($payment_method->phonepe_method) && $payment_method->phonepe_method == 1) {
+                                $onlineDepositOptions['phonepe'] = labels('front_messages.phonepe', 'PhonePe');
+                            }
+                            $methodDisplayLabel = function (string $code) use ($manualMethodsList): string {
+                                if (str_starts_with($code, 'manual_')) {
+                                    $mid = (int) substr($code, 7);
+                                    foreach ($manualMethodsList as $mm) {
+                                        if ((int) ($mm['id'] ?? 0) === $mid) {
+                                            return (string) ($mm['name'] ?? $code);
+                                        }
+                                    }
+                                }
+                                return match ($code) {
+                                    'cod' => labels('front_messages.cash_on_delivery', 'Cash On Delivery'),
+                                    'tabby' => 'Tabby (4 interest-free payments)',
+                                    'tamara' => 'Tamara (Pay in 4)',
+                                    'stripe' => 'Stripe',
+                                    'paypal' => 'PayPal',
+                                    'razorpay' => 'Razorpay',
+                                    'paystack' => 'Paystack',
+                                    'phonepe' => 'PhonePe',
+                                    'direct_bank_transfer', 'bank_transfer' => labels('front_messages.direct_bank_transfer', 'Direct Bank Transfer'),
+                                    'wallet' => labels('front_messages.wallet', 'Wallet'),
+                                    default => ucfirst(str_replace('_', ' ', $code)),
+                                };
+                            };
+                        @endphp
 
-                                        return $product &&
-                                            isset($product['cod_allowed']) &&
-                                            $product['cod_allowed'] == 1;
-                                    });
-                                @endphp
-                                <div class="payment-accordion">
-                                    @if (isset($payment_method->cod_method) && $payment_method->cod_method == 1 && $codAllowedForAll)
-                                        @if ($cart_data['cart_items'][0]['product']['type'] != 'digital_product')
-                                            <div class="form-check mb-2 d-flex align-items-center">
-                                                <input class="form-check-input" type="radio" name="payment_method"
-                                                    id="cod" value="cod"
-                                                    wire:model.live="payment_method_type">
-                                                <label class="form-check-label d-flex align-items-center ps-2"
-                                                    for="cod" title="{{ labels('front_messages.cod', 'COD') }}">
-                                                    <div class="image payment-image">
-                                                        <img class="blur-up lazyload"
-                                                            data-src="{{ asset('frontend/elegant/images/logo/cod.png') }}"
-                                                            src="{{ asset('frontend/elegant/images/logo/cod.png') }}"
-                                                            alt="{{ labels('front_messages.cash_on_delivery', 'Cash On Delivery') }}" />
+                        <input type="hidden" id="checkout_requires_split" value="{{ $requiresSplit ? '1' : '0' }}">
+                        <input type="hidden" id="checkout_requires_deposit" value="{{ !empty($cartAnalysis['requires_deposit']) ? '1' : '0' }}">
+                        <input type="hidden" id="checkout_deposit_amount" value="{{ (float) ($cartAnalysis['total_deposit_amount'] ?? 0) }}">
+
+                        @if ($requiresSplit)
+                            <div wire:ignore class="block mb-3 payment-methods mb-4 payment-type">
+                                <div class="block-content">
+                                    <h3 class="title mb-3 text-uppercase">
+                                        {{ labels('front_messages.payment_methods', 'Payment Methods') }}
+                                    </h3>
+
+                                    <div class="alert alert-warning d-flex align-items-start gap-2 mb-3" style="border-inline-start: 4px solid #f59e0b;">
+                                        <i class="ti ti-arrows-split fs-4 mt-1"></i>
+                                        <div>
+                                            <strong class="d-block mb-1">{{ app()->getLocale() === 'ar' ? 'تقسيم الطلب تلقائياً' : 'Automatic Shipment Split' }}</strong>
+                                            <span>{{ $cartAnalysis['split_notice'] }}</span>
+                                        </div>
+                                    </div>
+
+                                    @foreach ($cartAnalysis['groups'] as $group)
+                                        @php
+                                            $gIdx = $group['group_index'];
+                                            $gAllowed = $group['allowed_payment_methods'] ?? [];
+                                            $gDeposit = (float) ($group['deposit_amount'] ?? 0);
+                                            $gDefault = $group['default_payment_method'] ?? ($gAllowed[0] ?? '');
+                                        @endphp
+                                        <div class="border rounded-3 p-3 mb-3 bg-light shipment-payment-group" data-group-index="{{ $gIdx }}" data-deposit-amount="{{ $gDeposit }}">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h5 class="m-0 fw-bold">{{ $group['label'] }}</h5>
+                                                <span class="badge bg-dark">
+                                                    {{ app(CurrencyService::class)->currentCurrencyPrice($group['subtotal'], true) }}
+                                                </span>
+                                            </div>
+                                            <ul class="small text-muted ps-3 mb-2">
+                                                @foreach ($group['items'] as $gItem)
+                                                    <li>{{ $gItem['name'] }} &times; {{ $gItem['quantity'] }}</li>
+                                                @endforeach
+                                            </ul>
+
+                                            <label class="form-label fw-600 small mb-1">
+                                                {{ app()->getLocale() === 'ar' ? 'طريقة الدفع لهذه الشحنة' : 'Payment Method for this Shipment' }}
+                                            </label>
+                                            <select name="split_payment_methods[{{ $gIdx }}]"
+                                                class="form-select split-group-method-select mb-2"
+                                                data-group-index="{{ $gIdx }}"
+                                                required>
+                                                @foreach ($gAllowed as $methodCode)
+                                                    <option value="{{ $methodCode }}" {{ $methodCode === $gDefault ? 'selected' : '' }}>
+                                                        {{ $methodDisplayLabel($methodCode) }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+
+                                            @if ($gDeposit > 0 && in_array('cod', $gAllowed, true))
+                                                <div class="split-deposit-box alert alert-info p-2 mb-2 {{ $gDefault === 'cod' ? '' : 'd-none' }}" data-group-index="{{ $gIdx }}">
+                                                    <div class="small fw-600 mb-1">
+                                                        {{ app()->getLocale() === 'ar'
+                                                            ? 'مطلوب دفع عربون إلكتروني بقيمة ' . app(CurrencyService::class)->currentCurrencyPrice($gDeposit, true) . ' عند اختيار الدفع عند الاستلام'
+                                                            : 'Online deposit of ' . app(CurrencyService::class)->currentCurrencyPrice($gDeposit, true) . ' required for COD on this shipment.' }}
+                                                    </div>
+                                                    <select name="split_deposit_gateways[{{ $gIdx }}]" class="form-select form-select-sm">
+                                                        @foreach ($onlineDepositOptions as $gwCode => $gwLabel)
+                                                            <option value="{{ $gwCode }}">{{ $gwLabel }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            @endif
+
+                                            @foreach ($manualMethodsList as $mm)
+                                                @php $mmCode = 'manual_' . $mm['id']; @endphp
+                                                @if (in_array($mmCode, $gAllowed, true))
+                                                    <div class="split-manual-panel border rounded p-2 bg-white mt-2 {{ $gDefault === $mmCode ? '' : 'd-none' }}"
+                                                        data-group-index="{{ $gIdx }}" data-manual-code="{{ $mmCode }}">
+                                                        @if (!empty($mm['instructions']))
+                                                            <p class="small mb-2">{!! nl2br(e($mm['instructions'])) !!}</p>
+                                                        @endif
+                                                        @if (!empty($mm['qr_code_url']))
+                                                            <div class="mb-2">
+                                                                <img src="{{ $mm['qr_code_url'] }}" alt="{{ $mm['name'] }}" style="max-height:110px;" class="rounded border">
+                                                            </div>
+                                                        @endif
+                                                        @if (!empty($mm['requires_reference_number']))
+                                                            <div class="mb-2">
+                                                                <label class="form-label small mb-1">{{ app()->getLocale() === 'ar' ? 'رقم المرجع' : 'Reference Number' }}</label>
+                                                                <input type="text" name="split_payment_references[{{ $gIdx }}]" class="form-control form-control-sm">
+                                                            </div>
+                                                        @endif
+                                                        @if (!empty($mm['requires_receipt_upload']))
+                                                            <div>
+                                                                <label class="form-label small mb-1">{{ app()->getLocale() === 'ar' ? 'إيصال الدفع' : 'Payment Receipt' }}</label>
+                                                                <input type="file" name="split_payment_receipts[{{ $gIdx }}]" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @else
+                            <div wire:ignore class="block mb-3 payment-methods mb-4 payment-type">
+                                <div class="block-content">
+                                    <h3 class="title mb-3 text-uppercase">
+                                        {{ labels('front_messages.payment_methods', 'Payment Methods') }}</h3>
+                                    @php
+                                        $codAllowedForAll = !empty($cartAnalysis['cod_allowed']) && collect($cart_data['cart_items'])->every(function ($item) {
+                                            $product = $item['product'] ?? ($item['comboproduct'] ?? null);
+                                            return $product && isset($product['cod_allowed']) && $product['cod_allowed'] == 1;
+                                        });
+                                    @endphp
+                                    <div class="payment-accordion">
+                                        @if (isset($payment_method->cod_method) && $payment_method->cod_method == 1 && $codAllowedForAll && $isMethodAllowed('cod'))
+                                            @if ($cart_data['cart_items'][0]['product']['type'] != 'digital_product')
+                                                <div class="form-check mb-2 d-flex align-items-center">
+                                                    <input class="form-check-input" type="radio" name="payment_method"
+                                                        id="cod" value="cod"
+                                                        wire:model.live="payment_method_type">
+                                                    <label class="form-check-label d-flex align-items-center ps-2"
+                                                        for="cod" title="{{ labels('front_messages.cod', 'COD') }}">
+                                                        <div class="image payment-image">
+                                                            <img class="blur-up lazyload"
+                                                                data-src="{{ asset('frontend/elegant/images/logo/cod.png') }}"
+                                                                src="{{ asset('frontend/elegant/images/logo/cod.png') }}"
+                                                                alt="{{ labels('front_messages.cash_on_delivery', 'Cash On Delivery') }}" />
+                                                        </div>
+                                                    </label>
+                                                </div>
+                                            @endif
+                                        @endif
+
+                                        @if ($tabbyEnabled)
+                                            @php
+                                                $tabbyInst = app(\App\Services\Payment\TabbyPaymentService::class)->calculateInstallment($installmentPrice);
+                                            @endphp
+                                            <div class="form-check mb-2 d-flex align-items-center border rounded-2 p-2">
+                                                <input class="form-check-input ms-1" type="radio" name="payment_method"
+                                                    id="tabby-payment" value="tabby" wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center justify-content-between w-100 ps-2"
+                                                    for="tabby-payment">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="badge" style="background:#3BFFB3;color:#0F4C3A;font-weight:700;">tabby</span>
+                                                        <span class="fw-600">
+                                                            {{ app()->getLocale() === 'ar'
+                                                                ? 'قسّمها على 4 دفعات بدون فوائد (' . app(CurrencyService::class)->currentCurrencyPrice($tabbyInst, true) . '/شهر)'
+                                                                : '4 interest-free payments of ' . app(CurrencyService::class)->currentCurrencyPrice($tabbyInst, true) }}
+                                                        </span>
                                                     </div>
                                                 </label>
                                             </div>
                                         @endif
-                                    @endif
-                                    @if (isset($payment_method->phonepe_method) && $payment_method->phonepe_method == 1)
-                                        <div class="form-check mb-2 d-flex align-items-center">
-                                            <input class="form-check-input" type="radio" name="payment_method"
-                                                id="phonepe" value="phonepe" wire:model.live="payment_method_type">
-                                            <label class="form-check-label d-flex align-items-center ps-2"
-                                                for="phonepe" value="phonepe" title="{{ labels('front_messages.phonepe', 'PhonePe') }}">
-                                                <div class="image payment-image">
-                                                    <img class="blur-up lazyload"
-                                                        data-src="{{ asset('frontend/elegant/images/logo/PhonePe_Logo.png') }}"
-                                                        src="{{ asset('frontend/elegant/images/logo/PhonePe_Logo.png') }}"
-                                                        alt="PhonePe" />
+
+                                        @if ($tamaraEnabled)
+                                            @php
+                                                $tamaraInst = app(\App\Services\Payment\TamaraPaymentService::class)->calculateInstallment($installmentPrice);
+                                            @endphp
+                                            <div class="form-check mb-2 d-flex align-items-center border rounded-2 p-2">
+                                                <input class="form-check-input ms-1" type="radio" name="payment_method"
+                                                    id="tamara-payment" value="tamara" wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center justify-content-between w-100 ps-2"
+                                                    for="tamara-payment">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="badge" style="background:#FDE0C6;color:#2D1B00;font-weight:700;">tamara</span>
+                                                        <span class="fw-600">
+                                                            {{ app()->getLocale() === 'ar'
+                                                                ? 'ادفع على 4 دفعات مع تمارا (' . app(CurrencyService::class)->currentCurrencyPrice($tamaraInst, true) . '/دفعة)'
+                                                                : 'Pay in 4 with Tamara (' . app(CurrencyService::class)->currentCurrencyPrice($tamaraInst, true) . '/mo)' }}
+                                                        </span>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endif
+
+                                        @if (isset($payment_method->phonepe_method) && $payment_method->phonepe_method == 1 && $isMethodAllowed('phonepe'))
+                                            <div class="form-check mb-2 d-flex align-items-center">
+                                                <input class="form-check-input" type="radio" name="payment_method"
+                                                    id="phonepe" value="phonepe" wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center ps-2"
+                                                    for="phonepe" value="phonepe" title="{{ labels('front_messages.phonepe', 'PhonePe') }}">
+                                                    <div class="image payment-image">
+                                                        <img class="blur-up lazyload"
+                                                            data-src="{{ asset('frontend/elegant/images/logo/PhonePe_Logo.png') }}"
+                                                            src="{{ asset('frontend/elegant/images/logo/PhonePe_Logo.png') }}"
+                                                            alt="PhonePe" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endif
+                                        @if (isset($payment_method->paypal_method) && $payment_method->paypal_method == 1 && $isMethodAllowed('paypal'))
+                                            <div class="form-check mb-2 d-flex align-items-center">
+                                                <input class="form-check-input" type="radio" name="payment_method"
+                                                    id="paypal-payment" value="paypal"
+                                                    wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center ps-2"
+                                                    for="paypal-payment" value="paypal" title="{{ labels('front_messages.paypal', 'PayPal') }}">
+                                                    <div class="image payment-image">
+                                                        <img class="blur-up lazyload"
+                                                            data-src="{{ asset('frontend/elegant/images/logo/paypal-Logo.png') }}"
+                                                            src="{{ asset('frontend/elegant/images/logo/paypal-Logo.png') }}"
+                                                            alt="Paypal" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endif
+                                        @if (isset($payment_method->paystack_method) && $payment_method->paystack_method == 1 && $isMethodAllowed('paystack'))
+                                            <div class="form-check mb-2 d-flex align-items-center">
+                                                <input class="form-check-input" type="radio" name="payment_method"
+                                                    id="paystack-payment" value="paystack"
+                                                    wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center ps-2"
+                                                    for="paystack-payment" value="paystack" title="{{ labels('front_messages.paystack', 'Paystack') }}">
+                                                    <div class="image payment-image">
+                                                        <img class="blur-up lazyload"
+                                                            data-src="{{ asset('frontend/elegant/images/logo/Paystack_Logo.png') }}"
+                                                            src="{{ asset('frontend/elegant/images/logo/Paystack_Logo.png') }}"
+                                                            alt="Paystack" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                            <input type="hidden" name="paystack_public_key" id="paystack_public_key"
+                                                value="{{ $payment_method->paystack_key_id ?? '' }}" />
+                                        @endif
+                                        @if (isset($payment_method->stripe_method) && $payment_method->stripe_method == 1 && $isMethodAllowed('stripe'))
+                                            <div class="form-check mb-2 d-flex align-items-center">
+                                                <input class="form-check-input" type="radio" name="payment_method"
+                                                    id="stripe-payment" value="stripe"
+                                                    wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center ps-2"
+                                                    for="stripe-payment" value="stripe" title="{{ labels('front_messages.stripe', 'Stripe') }}">
+                                                    <div class="image payment-image">
+                                                        <img class="blur-up lazyload"
+                                                            data-src="{{ asset('frontend/elegant/images/logo/stripe_logo.png') }}"
+                                                            src="{{ asset('frontend/elegant/images/logo/stripe_logo.png') }}"
+                                                            alt="stripe" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endif
+                                        @if (isset($payment_method->razorpay_method) && $payment_method->razorpay_method == 1 && $isMethodAllowed('razorpay'))
+                                            <div class="form-check mb-2 d-flex align-items-center">
+                                                <input class="form-check-input" type="radio" name="payment_method"
+                                                    id="razorpay-payment" value="razorpay"
+                                                    wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center ps-2"
+                                                    for="razorpay-payment" value="razorpay" title="{{ labels('front_messages.razorpay', 'Razorpay') }}">
+                                                    <div class="image payment-image">
+                                                        <img class="blur-up lazyload"
+                                                            data-src="{{ asset('frontend/elegant/images/logo/razorpay_logo.png') }}"
+                                                            src="{{ asset('frontend/elegant/images/logo/razorpay_logo.png') }}"
+                                                            alt="razorpay" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endif
+                                        @if (isset($payment_method->direct_bank_transfer_method) && $payment_method->direct_bank_transfer_method == 1 && $isMethodAllowed('bank_transfer'))
+                                            <div class="form-check mb-2 d-flex align-items-center">
+                                                <input class="form-check-input" type="radio" name="payment_method"
+                                                    id="bank_transfer" value="bank_transfer"
+                                                    wire:model.live="payment_method_type">
+                                                <label class="form-check-label d-flex align-items-center ps-2"
+                                                    for="bank_transfer" value="direct_bank_transfer"
+                                                    title="{{ labels('front_messages.direct_bank_transfer', 'Direct Bank Transfer') }}">
+                                                    <div class="image payment-image">
+                                                        <img class="blur-up lazyload"
+                                                            data-src="{{ asset('frontend/elegant/images/logo/bank_transfer.png') }}"
+                                                            src="{{ asset('frontend/elegant/images/logo/bank_transfer.png') }}"
+                                                            alt="bank_transfer" />
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        @endif
+
+                                        @foreach ($manualMethodsList as $manual)
+                                            @php $manualCode = 'manual_' . $manual['id']; @endphp
+                                            @if ($isMethodAllowed($manualCode))
+                                                <div class="form-check mb-2 d-flex align-items-center border rounded-2 p-2">
+                                                    <input class="form-check-input ms-1 manual-method-radio" type="radio" name="payment_method"
+                                                        id="manual-method-{{ $manual['id'] }}" value="{{ $manualCode }}">
+                                                    <label class="form-check-label d-flex align-items-center gap-2 ps-2 w-100"
+                                                        for="manual-method-{{ $manual['id'] }}">
+                                                        @if (!empty($manual['icon_url']))
+                                                            <img src="{{ $manual['icon_url'] }}" alt="{{ $manual['name'] }}" style="height:26px;width:auto;">
+                                                        @endif
+                                                        <span class="fw-600">{{ $manual['name'] }}</span>
+                                                    </label>
                                                 </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+
+                                    @if (!empty($cartAnalysis['requires_deposit']) && (float) ($cartAnalysis['total_deposit_amount'] ?? 0) > 0)
+                                        @php
+                                            $depositAmt = (float) $cartAnalysis['total_deposit_amount'];
+                                            $remainingCod = max(0, (float) $final_total - $depositAmt);
+                                        @endphp
+                                        <div id="cod-deposit-panel" class="alert alert-info mt-3 d-none">
+                                            <strong class="d-block mb-1">
+                                                {{ app()->getLocale() === 'ar'
+                                                    ? 'عربون مطلوب لتأكيد الطلب (الدفع عند الاستلام)'
+                                                    : 'Deposit Required Before COD Confirmation' }}
+                                            </strong>
+                                            <p class="small mb-2">
+                                                {{ app()->getLocale() === 'ar'
+                                                    ? 'سيتم دفع عربون إلكتروني بقيمة ' . app(CurrencyService::class)->currentCurrencyPrice($depositAmt, true) . ' الآن، والباقي ' . app(CurrencyService::class)->currentCurrencyPrice($remainingCod, true) . ' عند الاستلام.'
+                                                    : 'Online deposit due now: ' . app(CurrencyService::class)->currentCurrencyPrice($depositAmt, true) . ' · Remaining on delivery: ' . app(CurrencyService::class)->currentCurrencyPrice($remainingCod, true) }}
+                                            </p>
+                                            @if (!empty($cartAnalysis['deposit_notes']))
+                                                <ul class="small mb-2 ps-3">
+                                                    @foreach ($cartAnalysis['deposit_notes'] as $dNote)
+                                                        <li>{{ $dNote }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+                                            <label class="form-label small fw-600 mb-1" for="deposit_gateway">
+                                                {{ app()->getLocale() === 'ar' ? 'اختر بوابة دفع العربون' : 'Select Online Gateway for Deposit' }}
                                             </label>
+                                            <select name="deposit_gateway" id="deposit_gateway" class="form-select form-select-sm">
+                                                @foreach ($onlineDepositOptions as $gwCode => $gwLabel)
+                                                    <option value="{{ $gwCode }}">{{ $gwLabel }}</option>
+                                                @endforeach
+                                            </select>
                                         </div>
                                     @endif
-                                    @if (isset($payment_method->paypal_method) && $payment_method->paypal_method == 1)
-                                        <div class="form-check mb-2 d-flex align-items-center">
-                                            <input class="form-check-input" type="radio" name="payment_method"
-                                                id="paypal-payment" value="paypal"
-                                                wire:model.live="payment_method_type">
-                                            <label class="form-check-label d-flex align-items-center ps-2"
-                                                for="paypal-payment" value="paypal" title="{{ labels('front_messages.paypal', 'PayPal') }}">
-                                                <div class="image payment-image">
-                                                    <img class="blur-up lazyload"
-                                                        data-src="{{ asset('frontend/elegant/images/logo/paypal-Logo.png') }}"
-                                                        src="{{ asset('frontend/elegant/images/logo/paypal-Logo.png') }}"
-                                                        alt="Paypal" />
+
+                                    <div id="manual-payment-details-wrapper" class="mt-3 d-none">
+                                        @foreach ($manualMethodsList as $manual)
+                                            @php $manualCode = 'manual_' . $manual['id']; @endphp
+                                            @if ($isMethodAllowed($manualCode))
+                                                <div class="manual-payment-panel border rounded-3 p-3 bg-light d-none" data-manual-code="{{ $manualCode }}">
+                                                    <h6 class="fw-bold mb-2">{{ $manual['name'] }}</h6>
+                                                    @if (!empty($manual['instructions']))
+                                                        <div class="alert alert-info py-2 px-3 small mb-2">
+                                                            {!! nl2br(e($manual['instructions'])) !!}
+                                                        </div>
+                                                    @endif
+                                                    @if (!empty($manual['qr_code_url']))
+                                                        <div class="mb-2">
+                                                            <img src="{{ $manual['qr_code_url'] }}" alt="{{ $manual['name'] }} QR" style="max-height:140px;" class="rounded border bg-white p-1">
+                                                        </div>
+                                                    @endif
+                                                    @if (!empty($manual['requires_reference_number']))
+                                                        <div class="mb-2">
+                                                            <label class="form-label small fw-600">
+                                                                {{ app()->getLocale() === 'ar' ? 'رقم المرجع / الحوالة' : 'Transaction Reference Number' }} *
+                                                            </label>
+                                                            <input type="text" name="payment_reference_number" class="form-control form-control-sm manual-ref-input" disabled>
+                                                        </div>
+                                                    @endif
+                                                    @if (!empty($manual['requires_receipt_upload']))
+                                                        <div>
+                                                            <label class="form-label small fw-600">
+                                                                {{ app()->getLocale() === 'ar' ? 'إرفاق إيصال الدفع' : 'Upload Payment Receipt' }} *
+                                                            </label>
+                                                            <input type="file" name="payment_receipt" class="form-control form-control-sm manual-receipt-input" accept=".jpg,.jpeg,.png,.webp,.pdf" disabled>
+                                                        </div>
+                                                    @endif
                                                 </div>
-                                            </label>
-                                        </div>
-                                    @endif
-                                    @if (isset($payment_method->paystack_method) && $payment_method->paystack_method == 1)
-                                        <div class="form-check mb-2 d-flex align-items-center">
-                                            <input class="form-check-input" type="radio" name="payment_method"
-                                                id="paystack-payment" value="paystack"
-                                                wire:model.live="payment_method_type">
-                                            <label class="form-check-label d-flex align-items-center ps-2"
-                                                for="paystack-payment" value="paystack" title="{{ labels('front_messages.paystack', 'Paystack') }}">
-                                                <div class="image payment-image">
-                                                    <img class="blur-up lazyload"
-                                                        data-src="{{ asset('frontend/elegant/images/logo/Paystack_Logo.png') }}"
-                                                        src="{{ asset('frontend/elegant/images/logo/Paystack_Logo.png') }}"
-                                                        alt="Paystack" />
-                                                </div>
-                                            </label>
-                                        </div>
-                                        <input type="hidden" name="paystack_public_key" id="paystack_public_key"
-                                            value="{{ $payment_method->paystack_key_id ?? '' }}" />
-                                    @endif
-                                    @if (isset($payment_method->stripe_method) && $payment_method->stripe_method == 1)
-                                        <div class="form-check mb-2 d-flex align-items-center">
-                                            <input class="form-check-input" type="radio" name="payment_method"
-                                                id="stripe-payment" value="stripe"
-                                                wire:model.live="payment_method_type">
-                                            <label class="form-check-label d-flex align-items-center ps-2"
-                                                for="stripe-payment" value="stripe" title="{{ labels('front_messages.stripe', 'Stripe') }}">
-                                                <div class="image payment-image">
-                                                    <img class="blur-up lazyload"
-                                                        data-src="{{ asset('frontend/elegant/images/logo/stripe_logo.png') }}"
-                                                        src="{{ asset('frontend/elegant/images/logo/stripe_logo.png') }}"
-                                                        alt="stripe" />
-                                                </div>
-                                            </label>
-                                        </div>
-                                    @endif
-                                    <!-- dd($payment_method->razorpay_method); -->
-                                    @if (isset($payment_method->razorpay_method) && $payment_method->razorpay_method == 1)
-                                        <div class="form-check mb-2 d-flex align-items-center">
-                                            <input class="form-check-input" type="radio" name="payment_method"
-                                                id="razorpay-payment" value="razorpay"
-                                                wire:model.live="payment_method_type">
-                                            <label class="form-check-label d-flex align-items-center ps-2"
-                                                for="razorpay-payment" value="razorpay" title="{{ labels('front_messages.razorpay', 'Razorpay') }}">
-                                                <div class="image payment-image">
-                                                    <img class="blur-up lazyload"
-                                                        data-src="{{ asset('frontend/elegant/images/logo/razorpay_logo.png') }}"
-                                                        src="{{ asset('frontend/elegant/images/logo/razorpay_logo.png') }}"
-                                                        alt="razorpay" />
-                                                </div>
-                                            </label>
-                                        </div>
-                                    @endif
-                                    @if (isset($payment_method->direct_bank_transfer_method) && $payment_method->direct_bank_transfer_method == 1)
-                                        <div class="form-check mb-2 d-flex align-items-center">
-                                            <input class="form-check-input" type="radio" name="payment_method"
-                                                id="bank_transfer" value="bank_transfer"
-                                                wire:model.live="payment_method_type">
-                                            <label class="form-check-label d-flex align-items-center ps-2"
-                                                for="bank_transfer" value="direct_bank_transfer"
-                                                title="{{ labels('front_messages.direct_bank_transfer', 'Direct Bank Transfer') }}">
-                                                <div class="image payment-image">
-                                                    <img class="blur-up lazyload"
-                                                        data-src="{{ asset('frontend/elegant/images/logo/bank_transfer.png') }}"
-                                                        src="{{ asset('frontend/elegant/images/logo/bank_transfer.png') }}"
-                                                        alt="bank_transfer" />
-                                                </div>
-                                            </label>
-                                        </div>
-                                    @endif
+                                            @endif
+                                        @endforeach
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <div id="bank_transfer_slide">
-                            <?php if (isset($payment_method->direct_bank_transfer_method) && $payment_method->direct_bank_transfer_method == 1) { ?>
-                            <div class="row">
-                                <div class="alert alert-warning">
-                                    <strong>{{ labels('front_messages.bank_payment_instructions_title', 'Instructions!') }}</strong>
-                                    {{ labels('front_messages.bank_payment_instructions_part1', 'Make your payment directly into our account. Your order will not further proceed until the funds have cleared in our account.') }}
-                                    <br>
-                                    {{ labels('front_messages.bank_payment_instructions_part2', 'You have to send your payment receipt from order details page then admin will verify that.') }}
+                            <div id="bank_transfer_slide">
+                                <?php if (isset($payment_method->direct_bank_transfer_method) && $payment_method->direct_bank_transfer_method == 1 && $isMethodAllowed('bank_transfer')) { ?>
+                                <div class="row">
+                                    <div class="alert alert-warning">
+                                        <strong>{{ labels('front_messages.bank_payment_instructions_title', 'Instructions!') }}</strong>
+                                        {{ labels('front_messages.bank_payment_instructions_part1', 'Make your payment directly into our account. Your order will not further proceed until the funds have cleared in our account.') }}
+                                        <br>
+                                        {{ labels('front_messages.bank_payment_instructions_part2', 'You have to send your payment receipt from order details page then admin will verify that.') }}
+                                    </div>
+                                    <div class="alert alert-info col-md-12">
+                                        <strong>{{ labels('front_messages.account_details', 'Account Details') }}!</strong> <br><br>
+                                        <ul>
+                                            <li>{{ labels('front_messages.account_name', 'Account Name') }} :
+                                                {{ isset($payment_method->account_name) ? $payment_method->account_name : '' }}
+                                            </li>
+                                            <li>{{ labels('front_messages.account_number', 'Account Number') }} :
+                                                {{ isset($payment_method->account_number) ? $payment_method->account_number : '' }}
+                                            </li>
+                                            <li>{{ labels('front_messages.bank_name', 'Bank Name') }} :
+                                                {{ isset($payment_method->bank_name) ? $payment_method->bank_name : '' }}
+                                            </li>
+                                            <li>{{ labels('front_messages.bank_code', 'Bank Code') }} :
+                                                {{ isset($payment_method->bank_code) ? $payment_method->bank_code : '' }}
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="alert alert-info col-md-12">
+                                        <strong>{{ labels('front_messages.extra_details', 'Extra Details') }}!</strong> <br><br>
+                                        {!! isset($payment_method->notes) ? $payment_method->notes : '' !!}
+                                    </div>
                                 </div>
-                                <div class="alert alert-info col-md-12">
-                                    <strong>{{ labels('front_messages.account_details', 'Account Details') }}!</strong> <br><br>
-                                    <ul>
-                                        <li>{{ labels('front_messages.account_name', 'Account Name') }} :
-                                            {{ isset($payment_method->account_name) ? $payment_method->account_name : '' }}
-                                        </li>
-                                        <li>{{ labels('front_messages.account_number', 'Account Number') }} :
-                                            {{ isset($payment_method->account_number) ? $payment_method->account_number : '' }}
-                                        </li>
-                                        <li>{{ labels('front_messages.bank_name', 'Bank Name') }} :
-                                            {{ isset($payment_method->bank_name) ? $payment_method->bank_name : '' }}
-                                        </li>
-                                        <li>{{ labels('front_messages.bank_code', 'Bank Code') }} :
-                                            {{ isset($payment_method->bank_code) ? $payment_method->bank_code : '' }}
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div class="alert alert-info col-md-12">
-                                    <strong>{{ labels('front_messages.extra_details', 'Extra Details') }}!</strong> <br><br>
-                                    {!! isset($payment_method->notes) ? $payment_method->notes : '' !!}
-                                </div>
+                                <?php } ?>
                             </div>
-                            <?php } ?>
-                        </div>
+                        @endif
                         <div class="block mb-3 apply-code mb-4">
                             <div class="block-content">
                                 <h3 class="title mb-3 text-uppercase">

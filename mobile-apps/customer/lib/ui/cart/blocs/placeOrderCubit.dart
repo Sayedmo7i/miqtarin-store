@@ -11,10 +11,30 @@ class PlaceOrderSuccess extends PlaceOrderState {
   final int orderId;
   final double finalTotal;
   final double walletBalance;
-  PlaceOrderSuccess(
-      {required this.orderId,
-      required this.finalTotal,
-      required this.walletBalance});
+  final String? redirectUrl;
+  final Map<String, String> checkoutUrls;
+  final bool isSplitOrder;
+  final String? splitGroupId;
+  final String? splitNotice;
+  final List<int> orderIds;
+  final String? paymentMethod;
+  final double depositAmount;
+  final double remainingCodAmount;
+
+  PlaceOrderSuccess({
+    required this.orderId,
+    required this.finalTotal,
+    required this.walletBalance,
+    this.redirectUrl,
+    this.checkoutUrls = const {},
+    this.isSplitOrder = false,
+    this.splitGroupId,
+    this.splitNotice,
+    this.orderIds = const [],
+    this.paymentMethod,
+    this.depositAmount = 0.0,
+    this.remainingCodAmount = 0.0,
+  });
 }
 
 class PlaceOrderFailure extends PlaceOrderState {
@@ -33,13 +53,27 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
 
     _cartRepository
         .placeOrder(params: params)
-        .then((value) => emit(PlaceOrderSuccess(
-            orderId: value.orderId,
-            finalTotal: value.finalTotal,
-            walletBalance: value.walletBalance)))
+        .then(
+          (value) => emit(
+            PlaceOrderSuccess(
+              orderId: value.orderId,
+              finalTotal: value.finalTotal,
+              walletBalance: value.walletBalance,
+              redirectUrl: value.redirectUrl,
+              checkoutUrls: value.checkoutUrls,
+              isSplitOrder: value.isSplitOrder,
+              splitGroupId: value.splitGroupId,
+              splitNotice: value.splitNotice,
+              orderIds: value.orderIds,
+              paymentMethod: value.paymentMethod,
+              depositAmount: value.depositAmount,
+              remainingCodAmount: value.remainingCodAmount,
+            ),
+          ),
+        )
         .catchError((e) {
-      emit(PlaceOrderFailure(e.toString()));
-    });
+          emit(PlaceOrderFailure(e.toString()));
+        });
   }
 
   resetState() {

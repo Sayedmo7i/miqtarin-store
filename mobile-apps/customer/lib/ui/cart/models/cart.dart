@@ -4,6 +4,187 @@ import 'package:eshop_plus/commons/product/models/productVariant.dart';
 import 'package:eshop_plus/ui/profile/promoCode/models/promoCode.dart';
 import 'package:get/get.dart';
 
+class CartSplitGroupItem {
+  final int? productVariantId;
+  final int? productId;
+  final String name;
+  final int quantity;
+  final double lineTotal;
+  final double depositAmount;
+  final bool onlineOnly;
+  final bool codAllowed;
+  final bool requiresDeposit;
+
+  CartSplitGroupItem({
+    this.productVariantId,
+    this.productId,
+    required this.name,
+    this.quantity = 1,
+    this.lineTotal = 0.0,
+    this.depositAmount = 0.0,
+    this.onlineOnly = false,
+    this.codAllowed = true,
+    this.requiresDeposit = false,
+  });
+
+  factory CartSplitGroupItem.fromJson(Map<String, dynamic> json) {
+    bool parseBool(dynamic v, {bool fallback = false}) {
+      if (v == null) return fallback;
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      return v.toString() == '1' || v.toString().toLowerCase() == 'true';
+    }
+
+    return CartSplitGroupItem(
+      productVariantId: int.tryParse((json['product_variant_id'] ?? '').toString()),
+      productId: int.tryParse((json['product_id'] ?? '').toString()),
+      name: (json['name'] ?? '').toString(),
+      quantity: int.tryParse((json['quantity'] ?? 1).toString()) ?? 1,
+      lineTotal: double.tryParse((json['line_total'] ?? 0).toString()) ?? 0.0,
+      depositAmount: double.tryParse((json['deposit_amount'] ?? 0).toString()) ?? 0.0,
+      onlineOnly: parseBool(json['online_only']),
+      codAllowed: parseBool(json['cod_allowed'], fallback: true),
+      requiresDeposit: parseBool(json['requires_deposit']),
+    );
+  }
+}
+
+class CartSplitGroup {
+  final int groupIndex;
+  final String label;
+  final String labelAr;
+  final String labelEn;
+  final List<CartSplitGroupItem> items;
+  final List<int> productVariantIds;
+  final int itemCount;
+  final double subtotal;
+  final List<String> allowedPaymentMethods;
+  final String defaultPaymentMethod;
+  final bool onlineOnly;
+  final bool codAllowed;
+  final bool requiresDeposit;
+  final double depositAmount;
+  final List<String> depositNotes;
+
+  CartSplitGroup({
+    required this.groupIndex,
+    required this.label,
+    required this.labelAr,
+    required this.labelEn,
+    required this.items,
+    required this.productVariantIds,
+    required this.itemCount,
+    required this.subtotal,
+    required this.allowedPaymentMethods,
+    required this.defaultPaymentMethod,
+    required this.onlineOnly,
+    required this.codAllowed,
+    required this.requiresDeposit,
+    required this.depositAmount,
+    required this.depositNotes,
+  });
+
+  factory CartSplitGroup.fromJson(Map<String, dynamic> json) {
+    bool parseBool(dynamic v, {bool fallback = false}) {
+      if (v == null) return fallback;
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      return v.toString() == '1' || v.toString().toLowerCase() == 'true';
+    }
+
+    return CartSplitGroup(
+      groupIndex: int.tryParse((json['group_index'] ?? 1).toString()) ?? 1,
+      label: (json['label'] ?? '').toString(),
+      labelAr: (json['label_ar'] ?? '').toString(),
+      labelEn: (json['label_en'] ?? '').toString(),
+      items: (json['items'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => CartSplitGroupItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      productVariantIds: (json['product_variant_ids'] as List? ?? [])
+          .map((e) => int.tryParse(e.toString()) ?? 0)
+          .where((e) => e > 0)
+          .toList(),
+      itemCount: int.tryParse((json['item_count'] ?? 0).toString()) ?? 0,
+      subtotal: double.tryParse((json['subtotal'] ?? 0).toString()) ?? 0.0,
+      allowedPaymentMethods: (json['allowed_payment_methods'] as List? ?? [])
+          .map((e) => e.toString().trim().toLowerCase())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      defaultPaymentMethod: (json['default_payment_method'] ?? '').toString().trim().toLowerCase(),
+      onlineOnly: parseBool(json['online_only']),
+      codAllowed: parseBool(json['cod_allowed'], fallback: true),
+      requiresDeposit: parseBool(json['requires_deposit']),
+      depositAmount: double.tryParse((json['deposit_amount'] ?? 0).toString()) ?? 0.0,
+      depositNotes: (json['deposit_notes'] as List? ?? [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+    );
+  }
+}
+
+class CartAnalysis {
+  final bool requiresSplit;
+  final int splitCount;
+  final String? splitReason;
+  final String? splitNotice;
+  final List<String> allowedPaymentMethods;
+  final bool codAllowed;
+  final bool onlineOnly;
+  final bool requiresDeposit;
+  final double totalDepositAmount;
+  final List<String> depositNotes;
+  final List<CartSplitGroup> groups;
+
+  CartAnalysis({
+    this.requiresSplit = false,
+    this.splitCount = 1,
+    this.splitReason,
+    this.splitNotice,
+    this.allowedPaymentMethods = const [],
+    this.codAllowed = true,
+    this.onlineOnly = false,
+    this.requiresDeposit = false,
+    this.totalDepositAmount = 0.0,
+    this.depositNotes = const [],
+    this.groups = const [],
+  });
+
+  factory CartAnalysis.fromJson(Map<String, dynamic> json) {
+    bool parseBool(dynamic v, {bool fallback = false}) {
+      if (v == null) return fallback;
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      return v.toString() == '1' || v.toString().toLowerCase() == 'true';
+    }
+
+    return CartAnalysis(
+      requiresSplit: parseBool(json['requires_split']),
+      splitCount: int.tryParse((json['split_count'] ?? 1).toString()) ?? 1,
+      splitReason: json['split_reason']?.toString(),
+      splitNotice: json['split_notice']?.toString(),
+      allowedPaymentMethods: (json['allowed_payment_methods'] as List? ?? [])
+          .map((e) => e.toString().trim().toLowerCase())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      codAllowed: parseBool(json['cod_allowed'], fallback: true),
+      onlineOnly: parseBool(json['online_only']),
+      requiresDeposit: parseBool(json['requires_deposit']),
+      totalDepositAmount:
+          double.tryParse((json['total_deposit_amount'] ?? 0).toString()) ?? 0.0,
+      depositNotes: (json['deposit_notes'] as List? ?? [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      groups: (json['groups'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => CartSplitGroup.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+}
+
 class Cart {
   String? totalQuantity;
   double? subTotal;
@@ -21,6 +202,8 @@ class Cart {
   // List<CartProduct>? saveForLaterProducts;
   List<CartProduct>? outOfStockProducts;
   List<PromoCode>? promoCodes;
+  CartAnalysis? cartAnalysis;
+  List<ManualPaymentMethodModel>? manualPaymentMethods;
   Cart({
     this.totalQuantity,
     this.subTotal,
@@ -36,6 +219,8 @@ class Cart {
     this.promoCodes,
     this.cartProducts,
     this.outOfStockProducts,
+    this.cartAnalysis,
+    this.manualPaymentMethods,
   });
 
   Cart.fromJson(Map<String, dynamic> json) {
@@ -112,6 +297,17 @@ class Cart {
         promoCodes!.add(PromoCode.fromJson(v));
       });
     }
+    if (json['cart_analysis'] is Map) {
+      cartAnalysis = CartAnalysis.fromJson(
+        Map<String, dynamic>.from(json['cart_analysis']),
+      );
+    }
+    if (json['manual_payment_methods'] is List) {
+      manualPaymentMethods = (json['manual_payment_methods'] as List)
+          .whereType<Map>()
+          .map((e) => ManualPaymentMethodModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
   }
 
   updateProductDetails(int cartProductId, Product product) {
@@ -138,6 +334,13 @@ class CartCheckoutState {
   String? stripePayId;
   Map<int, String?> attachments;
   String? shippingOption;
+  String? depositGateway;
+  String? manualReferenceNumber;
+  String? manualReceiptPath;
+  Map<int, String> splitPaymentMethods;
+  Map<int, String> splitDepositGateways;
+  Map<int, String> splitManualReferences;
+  Map<int, String> splitManualReceipts;
 
   CartCheckoutState({
     this.promoCode,
@@ -151,7 +354,18 @@ class CartCheckoutState {
     this.stripePayId,
     Map<int, String?>? attachments,
     this.shippingOption,
-  }) : attachments = attachments ?? {};
+    this.depositGateway,
+    this.manualReferenceNumber,
+    this.manualReceiptPath,
+    Map<int, String>? splitPaymentMethods,
+    Map<int, String>? splitDepositGateways,
+    Map<int, String>? splitManualReferences,
+    Map<int, String>? splitManualReceipts,
+  }) : attachments = attachments ?? {},
+       splitPaymentMethods = splitPaymentMethods ?? {},
+       splitDepositGateways = splitDepositGateways ?? {},
+       splitManualReferences = splitManualReferences ?? {},
+       splitManualReceipts = splitManualReceipts ?? {};
 }
 
 class CartProduct {

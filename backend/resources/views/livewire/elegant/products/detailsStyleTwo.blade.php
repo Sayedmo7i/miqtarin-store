@@ -242,6 +242,9 @@
                                 </div>
                                 <!-- End Product Price -->
 
+                                @include('frontend.partials.tabby-widget', ['product_details' => $product_details])
+                                @include('frontend.partials.tamara-widget', ['product_details' => $product_details])
+
                                 <!-- Product Info -->
                                 @if ($product_details->product_type == 'simple_product')
                                     @if ($product_details->stock_type != '')

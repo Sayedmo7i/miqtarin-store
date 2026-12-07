@@ -470,6 +470,23 @@ class ProductController extends Controller
                 $data['cod_allowed'] = '0';
             }
 
+            $onlineOnly = $request->boolean('online_only');
+            if ($onlineOnly) {
+                $data['cod_allowed'] = '0';
+            }
+            $allowedMethods = $request->input('allowed_payment_methods');
+            $data['allowed_payment_methods'] = is_array($allowedMethods) && !empty($allowedMethods)
+                ? array_values(array_unique(array_map('strval', $allowedMethods)))
+                : null;
+            $data['online_only'] = $onlineOnly;
+            $data['requires_deposit'] = $request->boolean('requires_deposit');
+            $data['deposit_type'] = in_array($request->input('deposit_type'), ['fixed', 'percentage'], true)
+                ? $request->input('deposit_type')
+                : 'fixed';
+            $data['deposit_amount'] = max(0, (float) $request->input('deposit_amount', 0));
+            $data['deposit_note_ar'] = $request->input('deposit_note_ar');
+            $data['deposit_note_en'] = $request->input('deposit_note_en');
+
             if (isset($request->is_prices_inclusive_tax) && $request->is_prices_inclusive_tax != "" && ($request->is_prices_inclusive_tax == "on" || $request->is_prices_inclusive_tax == '1')) {
                 $data['is_prices_inclusive_tax'] = '1';
             } else {
@@ -1487,6 +1504,23 @@ class ProductController extends Controller
             } else {
                 $product_data['cod_allowed'] = '0';
             }
+
+            $onlineOnly = $request->boolean('online_only');
+            if ($onlineOnly) {
+                $product_data['cod_allowed'] = '0';
+            }
+            $allowedMethods = $request->input('allowed_payment_methods');
+            $product_data['allowed_payment_methods'] = is_array($allowedMethods) && !empty($allowedMethods)
+                ? json_encode(array_values(array_unique(array_map('strval', $allowedMethods))))
+                : null;
+            $product_data['online_only'] = $onlineOnly ? 1 : 0;
+            $product_data['requires_deposit'] = $request->boolean('requires_deposit') ? 1 : 0;
+            $product_data['deposit_type'] = in_array($request->input('deposit_type'), ['fixed', 'percentage'], true)
+                ? $request->input('deposit_type')
+                : 'fixed';
+            $product_data['deposit_amount'] = max(0, (float) $request->input('deposit_amount', 0));
+            $product_data['deposit_note_ar'] = $request->input('deposit_note_ar');
+            $product_data['deposit_note_en'] = $request->input('deposit_note_en');
 
             if (isset($request->is_prices_inclusive_tax) && $request->is_prices_inclusive_tax != "" && ($request->is_prices_inclusive_tax == "on" || $request->is_prices_inclusive_tax == '1')) {
                 $product_data['is_prices_inclusive_tax'] = '1';

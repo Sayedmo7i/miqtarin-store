@@ -29,6 +29,8 @@ import 'package:eshop_plus/ui/profile/editProfileScreen.dart';
 import 'package:eshop_plus/ui/favorites/screens/favoriteScreen.dart';
 import 'package:eshop_plus/ui/profile/orders/screens/myOrderScreen.dart';
 import 'package:eshop_plus/ui/profile/transaction/screens/addMoneyScreen.dart';
+import 'package:eshop_plus/screens/checkout/payment_tabby_screen.dart';
+import 'package:eshop_plus/screens/checkout/payment_tamara_screen.dart';
 import 'package:eshop_plus/ui/profile/transaction/widgets/paypalWebviewScreen.dart';
 import 'package:eshop_plus/ui/profile/transaction/widgets/paystackWebviewScreen.dart';
 import 'package:eshop_plus/ui/search/screens/searchScreen.dart';
@@ -92,6 +94,8 @@ class Routes {
   static String userListScreen = "/userList";
   static String paypalWebviewScreen = "/paypalWebview";
   static String paystackWebviewScreen = "/paystackWebview";
+  static String paymentTabbyScreen = "/paymentTabby";
+  static String paymentTamaraScreen = "/paymentTamara";
   static String categoryScreen = "/category";
   static String subCategoryScreen = "/subCategory";
   static String notificationScreen = "/notification";
@@ -222,6 +226,14 @@ class Routes {
     GetPage(
       name: paystackWebviewScreen,
       page: () => PaystackWebViewScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: paymentTabbyScreen,
+      page: () => PaymentTabbyScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: paymentTamaraScreen,
+      page: () => PaymentTamaraScreen.getRouteInstance(),
     ),
     GetPage(
       name: categoryScreen,

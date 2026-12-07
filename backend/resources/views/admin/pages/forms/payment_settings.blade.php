@@ -69,6 +69,18 @@
                                 @endif
                                 <li class="nav-item">
                                     <a class="nav-link payment_method_title" data-bs-toggle="pill"
+                                        href="#tabby" role="tab" aria-controls="tabby"
+                                        aria-selected="false"
+                                        tabindex="-1">{{ labels('admin_labels.tabby', 'Tabby (BNPL)') }}</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link payment_method_title" data-bs-toggle="pill"
+                                        href="#tamara" role="tab" aria-controls="tamara"
+                                        aria-selected="false"
+                                        tabindex="-1">{{ labels('admin_labels.tamara', 'Tamara (BNPL)') }}</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link payment_method_title" data-bs-toggle="pill"
                                         href="#direct_bank_transfer" role="tab" aria-controls="v-pills-profile"
                                         aria-selected="false"
                                         tabindex="-1">{{ labels('admin_labels.direct_bank_transfer', 'Direct Bank Transfer') }}</a>
@@ -80,6 +92,13 @@
                                         tabindex="-1">{{ labels('admin_labels.cash_on_delivery', 'Cash On Delivery') }}</a>
                                 </li>
                             </ul>
+                        </div>
+                        <div class="mt-3 pt-3 border-top">
+                            <a href="{{ route('admin.manual_payment_methods.index') }}"
+                                class="btn btn-outline-success w-100 d-flex align-items-center justify-content-between">
+                                <span>{{ labels('admin_labels.manual_payment_methods', 'Custom Manual / Offline Methods') }}</span>
+                                <i class='bx bx-qr-scan'></i>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -1038,6 +1057,164 @@
                                 </div>
                             </div>
                         @endif
+                        <div class="tab-pane fade" id="tabby" role="tabpanel" aria-labelledby="tabby-tab">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-success">BNPL</span>
+                                    <h5 class="mb-0">{{ labels('admin_labels.tabby', 'Tabby (Buy Now Pay Later)') }}</h5>
+                                </div>
+                                <select name="tabby_method"
+                                    class="form-select status_dropdown <?= @$settings['tabby_method'] == 1 ? 'active_status' : 'inactive_status' ?>">
+                                    <option value="1" <?= @$settings['tabby_method'] == '1' ? 'selected' : '' ?>>
+                                        {{ labels('admin_labels.active_users', 'Active') }}
+                                    </option>
+                                    <option value="0" <?= (@$settings['tabby_method'] ?? '0') == '0' ? 'selected' : '' ?>>
+                                        {{ labels('admin_labels.deactive_users', 'Inactive') }}
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tabby_mode">{{ labels('admin_labels.environment', 'Environment') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <select name="tabby_mode" id="tabby_mode" class="form-select">
+                                            <option value="sandbox" <?= (@$settings['tabby_mode'] ?? 'sandbox') === 'sandbox' ? 'selected' : '' ?>>
+                                                {{ labels('admin_labels.sandbox_option', 'Sandbox') }}
+                                            </option>
+                                            <option value="production" <?= @$settings['tabby_mode'] === 'production' ? 'selected' : '' ?>>
+                                                {{ labels('admin_labels.live_option', 'Production') }}
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tabby_merchant_code">{{ labels('admin_labels.merchant_code', 'Merchant Code') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <input type="text" class="form-control" name="tabby_merchant_code" id="tabby_merchant_code"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tabby_merchant_code') ? $settings['tabby_merchant_code'] : '' ?>"
+                                            placeholder="Merchant Code (e.g. MUQTARIN_SA)" />
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tabby_public_key">{{ labels('admin_labels.public_key', 'Public Key') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <input type="text" class="form-control" name="tabby_public_key" id="tabby_public_key"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tabby_public_key') ? $settings['tabby_public_key'] : '' ?>"
+                                            placeholder="pk_test_..." />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tabby_secret_key">{{ labels('admin_labels.secret_key', 'Secret Key') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <input type="password" class="form-control" name="tabby_secret_key" id="tabby_secret_key"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tabby_secret_key') ? $settings['tabby_secret_key'] : '' ?>"
+                                            placeholder="sk_test_..." autocomplete="off" />
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tabby_webhook_secret">{{ labels('admin_labels.webhook_secret', 'Webhook Secret') }}</label>
+                                        <input type="password" class="form-control" name="tabby_webhook_secret" id="tabby_webhook_secret"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tabby_webhook_secret') ? $settings['tabby_webhook_secret'] : '' ?>"
+                                            placeholder="HMAC Webhook Secret" autocomplete="off" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tabby_currency">{{ labels('admin_labels.currency_code', 'Currency Code') }}</label>
+                                        <select name="tabby_currency" id="tabby_currency" class="form-select">
+                                            @foreach (['SAR', 'AED', 'KWD', 'BHD', 'QAR', 'EGP'] as $cur)
+                                                <option value="{{ $cur }}" <?= (@$settings['tabby_currency'] ?? 'SAR') === $cur ? 'selected' : '' ?>>{{ $cur }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
+                                    <div class="col-md-12">
+                                        <label class="form-label">{{ labels('admin_labels.webhook_url', 'Tabby Webhook Endpoint') }}</label>
+                                        <input type="text" class="form-control" readonly value="{{ route('payment.tabby.webhook') }}" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tamara" role="tabpanel" aria-labelledby="tamara-tab">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-warning text-dark">BNPL</span>
+                                    <h5 class="mb-0">{{ labels('admin_labels.tamara', 'Tamara (Buy Now Pay Later)') }}</h5>
+                                </div>
+                                <select name="tamara_method"
+                                    class="form-select status_dropdown <?= @$settings['tamara_method'] == 1 ? 'active_status' : 'inactive_status' ?>">
+                                    <option value="1" <?= @$settings['tamara_method'] == '1' ? 'selected' : '' ?>>
+                                        {{ labels('admin_labels.active_users', 'Active') }}
+                                    </option>
+                                    <option value="0" <?= (@$settings['tamara_method'] ?? '0') == '0' ? 'selected' : '' ?>>
+                                        {{ labels('admin_labels.deactive_users', 'Inactive') }}
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tamara_mode">{{ labels('admin_labels.environment', 'Environment') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <select name="tamara_mode" id="tamara_mode" class="form-select">
+                                            <option value="sandbox" <?= (@$settings['tamara_mode'] ?? 'sandbox') === 'sandbox' ? 'selected' : '' ?>>
+                                                {{ labels('admin_labels.sandbox_option', 'Sandbox') }}
+                                            </option>
+                                            <option value="production" <?= @$settings['tamara_mode'] === 'production' ? 'selected' : '' ?>>
+                                                {{ labels('admin_labels.live_option', 'Production') }}
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tamara_merchant_code">{{ labels('admin_labels.merchant_code', 'Merchant Code') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <input type="text" class="form-control" name="tamara_merchant_code" id="tamara_merchant_code"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tamara_merchant_code') ? $settings['tamara_merchant_code'] : '' ?>"
+                                            placeholder="Tamara Merchant ID / Code" />
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tamara_public_key">{{ labels('admin_labels.public_key', 'Public Key') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <input type="text" class="form-control" name="tamara_public_key" id="tamara_public_key"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tamara_public_key') ? $settings['tamara_public_key'] : '' ?>"
+                                            placeholder="Tamara Public Key" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tamara_secret_key">{{ labels('admin_labels.secret_key', 'API Secret / Token') }}</label>
+                                        <span class="text-asterisks text-sm">*</span>
+                                        <input type="password" class="form-control" name="tamara_secret_key" id="tamara_secret_key"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tamara_secret_key') ? $settings['tamara_secret_key'] : '' ?>"
+                                            placeholder="Tamara API Bearer Token" autocomplete="off" />
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tamara_notification_token">{{ labels('admin_labels.notification_token', 'Notification Verification Token') }}</label>
+                                        <input type="password" class="form-control" name="tamara_notification_token" id="tamara_notification_token"
+                                            value="<?= isKeySetAndNotEmpty($settings, 'tamara_notification_token') ? $settings['tamara_notification_token'] : '' ?>"
+                                            placeholder="Notification JWT / HMAC Token" autocomplete="off" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="tamara_currency">{{ labels('admin_labels.currency_code', 'Currency Code') }}</label>
+                                        <select name="tamara_currency" id="tamara_currency" class="form-select">
+                                            @foreach (['SAR', 'AED', 'KWD', 'BHD', 'QAR', 'EGP'] as $cur)
+                                                <option value="{{ $cur }}" <?= (@$settings['tamara_currency'] ?? 'SAR') === $cur ? 'selected' : '' ?>>{{ $cur }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
+                                    <div class="col-md-12">
+                                        <label class="form-label">{{ labels('admin_labels.webhook_url', 'Tamara Notification Webhook Endpoint') }}</label>
+                                        <input type="text" class="form-control" readonly value="{{ route('payment.tamara.webhook') }}" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="tab-pane fade" id="direct_bank_transfer" role="tabpanel"
                             aria-labelledby="v-pills-profile-tab">
                             <div class="card-header d-flex justify-content-between align-items-center">

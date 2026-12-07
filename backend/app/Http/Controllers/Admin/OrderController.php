@@ -884,8 +884,23 @@ class OrderController extends Controller
                     ->toArray();
             }
 
+            $orderModel = Order::with(['manualPaymentMethod'])->find($res[0]->id);
+            $siblingOrders = collect();
+            if ($orderModel && !empty($orderModel->split_group_id)) {
+                $siblingOrders = Order::where('split_group_id', $orderModel->split_group_id)
+                    ->where('id', '!=', $orderModel->id)
+                    ->orderBy('id')
+                    ->get(['id', 'payment_method', 'final_total', 'deposit_amount', 'deposit_paid', 'remaining_cod_amount', 'split_reason']);
+            }
+
             if ($res[0]->payment_method == "bank_transfer" || $res[0]->payment_method == "direct_bank_transfer") {
                 $bank_transfer = fetchDetails(OrderBankTransfers::class, ['order_id' => $res[0]->order_id]);
+                $transaction_search_res = fetchDetails(Transaction::class, ['order_id' => $res[0]->order_id]);
+            } elseif (
+                str_starts_with((string) $res[0]->payment_method, 'manual_') ||
+                in_array(strtolower((string) $res[0]->payment_method), ['tabby', 'tamara'], true) ||
+                ($orderModel && (float) $orderModel->deposit_amount > 0)
+            ) {
                 $transaction_search_res = fetchDetails(Transaction::class, ['order_id' => $res[0]->order_id]);
             }
             // dd($transaction_search_res);
@@ -1004,7 +1019,7 @@ class OrderController extends Controller
             $currencyDetails = fetchDetails(Currency::class, ['is_default' => 1], 'symbol');
             $currency = !$currencyDetails->isEmpty() ? $currencyDetails[0]->symbol : '';
 
-            return view('admin.pages.forms.edit_orders', compact('delivery_res', 'order_detls', 'bank_transfer', 'store_id', 'transaction_search_res', 'items', 'settings', 'shipping_method', 'sellers', 'currency'));
+            return view('admin.pages.forms.edit_orders', compact('delivery_res', 'order_detls', 'bank_transfer', 'store_id', 'transaction_search_res', 'items', 'settings', 'shipping_method', 'sellers', 'currency', 'orderModel', 'siblingOrders'));
         }
     }
 

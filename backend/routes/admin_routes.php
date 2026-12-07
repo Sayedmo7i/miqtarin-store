@@ -50,6 +50,7 @@ use App\Http\Controllers\Admin\CustomFieldController;
 use App\Http\Controllers\Admin\AffiliateSettingController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\SeoController;
+use App\Http\Controllers\Admin\ManualPaymentMethodController;
 
 Route::get('admin/cronjob/settleSellerCommission', [CronJobController::class, 'settleSellerCommission'])->middleware(['demo_restriction'])->middleware('permissions:edit seller');
 Route::get('admin/cronjob/settleCashbackDiscount', [CronJobController::class, 'settleCashbackDiscount'])->middleware(['demo_restriction']);
@@ -189,6 +190,17 @@ Route::group(
             Route::get("settings/payment_settings", [SettingController::class, 'paymentSettings'])->name('payment_settings');
 
             Route::post("settings/payment_settings", [SettingController::class, 'storePaymentSetting'])->name('payment_setting.store')->middleware(['demo_restriction'])->middleware('permissions:edit payment_method_setting');
+
+            Route::prefix('payment/manual_methods')->name('admin.manual_payment_methods.')->group(function () {
+                Route::get('/', [ManualPaymentMethodController::class, 'index'])->name('index');
+                Route::get('/create', [ManualPaymentMethodController::class, 'create'])->name('create');
+                Route::post('/', [ManualPaymentMethodController::class, 'store'])->name('store')->middleware(['demo_restriction']);
+                Route::get('/{paymentMethod}/edit', [ManualPaymentMethodController::class, 'edit'])->name('edit');
+                Route::put('/{paymentMethod}', [ManualPaymentMethodController::class, 'update'])->name('update')->middleware(['demo_restriction']);
+                Route::delete('/{paymentMethod}', [ManualPaymentMethodController::class, 'destroy'])->name('destroy')->middleware(['demo_restriction']);
+                Route::post('/{paymentMethod}/toggle', [ManualPaymentMethodController::class, 'toggle'])->name('toggle')->middleware(['demo_restriction']);
+                Route::post('/reorder', [ManualPaymentMethodController::class, 'reorder'])->name('reorder')->middleware(['demo_restriction']);
+            });
 
             Route::get("settings/shipping_settings", [SettingController::class, 'shippingSettings'])->name('shipping_settings');
 
