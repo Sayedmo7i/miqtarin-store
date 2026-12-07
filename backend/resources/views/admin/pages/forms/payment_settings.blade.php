@@ -28,15 +28,17 @@
                                     <a class="nav-link active payment_method_title" data-bs-toggle="pill" href="#paypal"
                                         role="tab" aria-selected="true">{{ labels('admin_labels.paypal', 'Paypal') }}</a>
                                 </li>
-                                <li class="nav-item">
-                                    <a class="nav-link payment_method_title" data-bs-toggle="pill" href="#phonepe"
-                                        role="tab" aria-selected="false">{{ labels('admin_labels.phonepe', 'PhonePe') }}</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link payment_method_title" data-bs-toggle="pill"
-                                        href="#razorpay" role="tab" aria-controls="v-pills-profile" aria-selected="false"
-                                        tabindex="-1">{{ labels('admin_labels.razorpay', 'Razorpay') }}</a>
-                                </li>
+                                @if (config('features.show_india_gateways', false))
+                                    <li class="nav-item">
+                                        <a class="nav-link payment_method_title" data-bs-toggle="pill" href="#phonepe"
+                                            role="tab" aria-selected="false">{{ labels('admin_labels.phonepe', 'PhonePe') }}</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link payment_method_title" data-bs-toggle="pill"
+                                            href="#razorpay" role="tab" aria-controls="v-pills-profile" aria-selected="false"
+                                            tabindex="-1">{{ labels('admin_labels.razorpay', 'Razorpay') }}</a>
+                                    </li>
+                                @endif
                                 <li class="nav-item">
                                     <a class="nav-link payment_method_title" data-bs-toggle="pill"
                                         href="#paystack" role="tab" aria-controls="v-pills-profile" aria-selected="false"
@@ -229,6 +231,7 @@
                                 </div>
                             </div>
                         </div>
+                        @if (config('features.show_india_gateways', false))
                         <div class="tab-pane fade" id="phonepe" role="tabpanel" aria-labelledby="v-pills-profile-tab">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <div class="d-flex align-items-center">
@@ -397,6 +400,7 @@
                                 </div>
                             </div>
                         </div>
+                        @endif
                         <div class="tab-pane fade" id="paystack" role="tabpanel" aria-labelledby="v-pills-profile-tab">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <div class="d-flex align-items-center">

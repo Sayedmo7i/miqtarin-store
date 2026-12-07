@@ -197,6 +197,7 @@
         {{ $slot }}
         @if (!file_exists($sqlDumpPath) && !file_exists($installViewPath))
             <livewire:footer.footer />
+            <x-region.welcome-modal />
         @endif
         <x-include-modal.modals />
         <link rel="stylesheet" href="{{ asset('frontend/elegant/css/lightbox.css') }}">

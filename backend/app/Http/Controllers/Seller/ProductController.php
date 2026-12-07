@@ -427,6 +427,21 @@ class ProductController extends Controller
         } else {
             $data['is_in_affiliate'] = '0';
         }
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'shipping_class')) {
+            $allowedShippingClasses = ['standard', 'express', 'heavy', 'free'];
+            $shippingClass = (string) ($request->shipping_class ?? 'standard');
+            $product_data['shipping_class'] = in_array($shippingClass, $allowedShippingClasses, true) ? $shippingClass : 'standard';
+            $product_data['return_window_days'] = ($request->return_window_days !== null && $request->return_window_days !== '')
+                ? max(0, min(365, (int) $request->return_window_days))
+                : null;
+            $product_data['return_conditions'] = $request->return_conditions !== null ? trim((string) $request->return_conditions) : null;
+            $product_data['cancellation_policy'] = $request->cancellation_policy !== null ? trim((string) $request->cancellation_policy) : null;
+            $product_data['allow_deposit'] = ($request->allow_deposit == '1' || $request->allow_deposit === 'on' || $request->allow_deposit === true) ? 1 : 0;
+            $product_data['deposit_percentage'] = ($request->deposit_percentage !== null && $request->deposit_percentage !== '')
+                ? max(0, min(100, (float) $request->deposit_percentage))
+                : null;
+        }
         if (isset($request->download_allowed) && $request->download_allowed != "" && ($request->download_allowed == "on" || $request->download_allowed == '1')) {
             $product_data['download_allowed'] = '1';
             $product_data['download_type'] = $download_type;
@@ -1332,6 +1347,21 @@ class ProductController extends Controller
                 $product_data['is_in_affiliate'] = '1';
             } else {
                 $product_data['is_in_affiliate'] = '0';
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'shipping_class')) {
+                $allowedShippingClasses = ['standard', 'express', 'heavy', 'free'];
+                $shippingClass = (string) ($request->shipping_class ?? 'standard');
+                $product_data['shipping_class'] = in_array($shippingClass, $allowedShippingClasses, true) ? $shippingClass : 'standard';
+                $product_data['return_window_days'] = ($request->return_window_days !== null && $request->return_window_days !== '')
+                    ? max(0, min(365, (int) $request->return_window_days))
+                    : null;
+                $product_data['return_conditions'] = $request->return_conditions !== null ? trim((string) $request->return_conditions) : null;
+                $product_data['cancellation_policy'] = $request->cancellation_policy !== null ? trim((string) $request->cancellation_policy) : null;
+                $product_data['allow_deposit'] = ($request->allow_deposit == '1' || $request->allow_deposit === 'on' || $request->allow_deposit === true) ? 1 : 0;
+                $product_data['deposit_percentage'] = ($request->deposit_percentage !== null && $request->deposit_percentage !== '')
+                    ? max(0, min(100, (float) $request->deposit_percentage))
+                    : null;
             }
             if (isset($request->download_allowed) && $request->download_allowed != "" && ($request->download_allowed == "on" || $request->download_allowed == '1')) {
                 $product_data['download_allowed'] = '1';

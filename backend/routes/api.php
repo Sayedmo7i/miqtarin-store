@@ -79,6 +79,10 @@ Route::get('deep_link/generate', [ApiController::class , 'generate_deep_link']);
 Route::get('deep_link/redirect', [ApiController::class , 'deep_link_redirect']);
 
 Route::post('verify_credentials', [ApiController::class , 'verify_credentials']);
+
+// Regional multi-store endpoints (country/region switcher)
+Route::get('regions', [\App\Http\Controllers\RegionController::class, 'apiIndex'])->name('api.regions.index');
+Route::post('regions/select', [\App\Http\Controllers\RegionController::class, 'apiSelect'])->name('api.regions.select');
 // -------------------------------------------------------------------------------------
 
 Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {

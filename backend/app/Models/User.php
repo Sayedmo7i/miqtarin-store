@@ -53,6 +53,7 @@ class User extends Authenticatable implements HasMedia
         'city',
         'pincode',
         'is_available',
+        'preferred_region_code',
     ];
 
     /**

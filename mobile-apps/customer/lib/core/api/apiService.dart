@@ -13,6 +13,7 @@ import 'package:eshop_plus/commons/repositories/settingsRepository.dart';
 
 import 'package:eshop_plus/core/localization/labelKeys.dart';
 import 'package:eshop_plus/commons/widgets/checkInterconnectiviy.dart';
+import 'package:eshop_plus/services/region_service.dart';
 import 'package:eshop_plus/utils/utils.dart';
 
 class ApiException implements Exception {
@@ -72,6 +73,10 @@ class Api {
     Map<String, dynamic> headers = {
       "Language-Id": SettingsRepository().getCurrentAppLanguage().id,
     };
+    final regionCode = RegionService.instance.currentRegionCode;
+    if (regionCode != null && regionCode.isNotEmpty) {
+      headers['X-Store-Region'] = regionCode;
+    }
     if (!useAuthToken || token.isEmpty) {
       return headers;
     }

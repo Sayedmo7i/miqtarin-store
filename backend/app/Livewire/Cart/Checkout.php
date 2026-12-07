@@ -102,10 +102,11 @@ class Checkout extends Component
         $settings = app(DeliveryService::class)->getDeliveryChargeSetting($store_id);
         $product_availability = [];
 
-        $is_digital_only_cart = !empty($cart_data['cart_items']) && collect($cart_data['cart_items'])->every(function ($item) {
+        $is_digital_region = app(\App\Services\RegionService::class)->isCurrentRegionDigitalOnly();
+        $is_digital_only_cart = $is_digital_region || (!empty($cart_data['cart_items']) && collect($cart_data['cart_items'])->every(function ($item) {
             $product = $item['product'] ?? ($item['comboproduct'] ?? null);
             return $product && (($product['type'] ?? '') === 'digital_product');
-        });
+        }));
 
         try {
             if (!$is_digital_only_cart && isset($settings[0]->product_deliverability_type) && !empty($settings[0]->product_deliverability_type)) {

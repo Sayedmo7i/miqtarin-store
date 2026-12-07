@@ -104,6 +104,8 @@ class ApiURL {
   static String getBlogs = "${databaseUrl}get_blogs";
   static String getBlogDetails = "${databaseUrl}get_blog_details";
   static String getBlogCategories = "${databaseUrl}get_blog_categories";
+  static String getRegions = "${databaseUrl}regions";
+  static String selectRegion = "${databaseUrl}regions/select";
 
   ///=====*** form keys=====
   static String idApiKey = 'id';
