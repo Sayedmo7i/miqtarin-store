@@ -630,6 +630,8 @@ class BostaShippingIntegrationTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->withSession(['_token' => 'test-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-token')
             ->postJson('/shipping/bosta/bulk-create', [
                 'order_ids' => [$order1->id, $order2->id],
             ])
@@ -642,6 +644,8 @@ class BostaShippingIntegrationTest extends TestCase
 
         // Save Bosta settings as super_admin
         $this->actingAs($admin)
+            ->withSession(['_token' => 'test-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-token')
             ->postJson('/admin/settings/shipping_settings/bosta', [
                 'enabled' => true,
                 'api_key' => 'bosta_test_api_key_12345',

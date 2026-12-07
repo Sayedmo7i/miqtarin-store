@@ -518,6 +518,8 @@ class FlextockFulfillmentTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->withSession(['_token' => 'test-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-token')
             ->postJson('/admin/fulfillment/flextock/pull-inventory')
             ->assertStatus(200)
             ->assertJsonPath('error', false)
@@ -526,6 +528,8 @@ class FlextockFulfillmentTest extends TestCase
         $this->assertSame(18, $product->fresh()->flextock_warehouse_stock);
 
         $this->actingAs($admin)
+            ->withSession(['_token' => 'test-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-token')
             ->postJson('/admin/fulfillment/flextock/sync-all')
             ->assertStatus(200)
             ->assertJsonPath('synced', 1);
@@ -533,6 +537,8 @@ class FlextockFulfillmentTest extends TestCase
         $this->assertSame(25, $product->fresh()->flextock_warehouse_stock);
 
         $this->actingAs($admin)
+            ->withSession(['_token' => 'test-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-token')
             ->postJson('/admin/settings/shipping_settings/flextock', [
                 'enabled' => true,
                 'api_key' => 'flextock_test_api_key',
