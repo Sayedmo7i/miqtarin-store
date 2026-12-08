@@ -13,9 +13,11 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::table('sliders', function (Blueprint $table) {
-            $table->string('web_image', 256)->nullable()->after('image');
-        });
+        if (Schema::hasTable('sliders') && ! Schema::hasColumn('sliders', 'web_image')) {
+            Schema::table('sliders', function (Blueprint $table) {
+                $table->string('web_image', 256)->nullable()->after('image');
+            });
+        }
     }
 
     /**
