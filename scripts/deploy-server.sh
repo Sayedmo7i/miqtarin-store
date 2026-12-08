@@ -6,7 +6,15 @@ set -euo pipefail
 
 DEPLOY_PATH="${DEPLOY_PATH:-/www/wwwroot/store.muqtaren.com}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
-PHP_BIN="${PHP_BIN:-$(command -v php8.2 || command -v php)}"
+if [ -z "${PHP_BIN:-}" ]; then
+    if [ -x "/www/server/php/82/bin/php" ]; then
+        PHP_BIN="/www/server/php/82/bin/php"
+    elif command -v php8.2 >/dev/null 2>&1; then
+        PHP_BIN="$(command -v php8.2)"
+    else
+        PHP_BIN="$(command -v php)"
+    fi
+fi
 COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || echo /usr/local/bin/composer)}"
 WEB_USER="${WEB_USER:-www}"
 
