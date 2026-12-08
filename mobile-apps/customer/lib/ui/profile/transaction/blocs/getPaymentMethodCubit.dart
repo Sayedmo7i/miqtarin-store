@@ -15,8 +15,9 @@ class PaymentMethodFetchInProgress extends PaymentMethodState {}
 
 class PaymentMethodFetchSuccess extends PaymentMethodState {
   final List<PaymentModel> paymentMethods;
+  final PaymentMethod? paymentSettings;
 
-  PaymentMethodFetchSuccess(this.paymentMethods);
+  PaymentMethodFetchSuccess(this.paymentMethods, {this.paymentSettings});
 }
 
 class PaymentMethodFetchFailure extends PaymentMethodState {
@@ -36,6 +37,36 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
     _transactionRepository.fetchPaymentMethods().then((value) async {
       List<PaymentModel> paymentMethodList = [];
 
+      if (value.tabbyMethod == 1) {
+        paymentMethodList.add(
+          PaymentModel(
+            isSelected: false,
+            name: tabbyGatewayKey,
+            image: '',
+            displayName: tabbyTitleKey,
+            subtitle: splitIn4TabbySubtitleKey,
+            tabbyMode: value.tabbyMode,
+            tabbyMerchantCode: value.tabbyMerchantCode,
+            tabbyPublicKey: value.tabbyPublicKey,
+            tabbyCurrency: value.tabbyCurrency,
+          ),
+        );
+      }
+      if (value.tamaraMethod == 1) {
+        paymentMethodList.add(
+          PaymentModel(
+            isSelected: false,
+            name: tamaraGatewayKey,
+            image: '',
+            displayName: tamaraTitleKey,
+            subtitle: splitIn4TamaraSubtitleKey,
+            tamaraMode: value.tamaraMode,
+            tamaraMerchantCode: value.tamaraMerchantCode,
+            tamaraPublicKey: value.tamaraPublicKey,
+            tamaraCurrency: value.tamaraCurrency,
+          ),
+        );
+      }
       if (value.paypalMethod == 1) {
         paymentMethodList.addAll([
           PaymentModel(
@@ -53,7 +84,7 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
           PaymentModel(
             isSelected: false,
             name: phonepeKey,
-            image:  AppAssets.phonepe,
+            image: AppAssets.phonepe,
             phonepeMode: value.phonepeMode,
             phonepeMarchantId: value.phonepeMarchantId,
             phonepeSaltIndex: value.phonepeSaltIndex,
@@ -79,7 +110,7 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
           PaymentModel(
             isSelected: false,
             name: paystackKey,
-            image:  AppAssets.paystack,
+            image: AppAssets.paystack,
             paystackKeyId: value.paystackKeyId,
             paystackSecretKey: value.paystackSecretKey,
           )
@@ -90,7 +121,7 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
           PaymentModel(
             isSelected: false,
             name: stripeKey,
-            image:  AppAssets.stripe,
+            image: AppAssets.stripe,
             stripePaymentMode: value.stripePaymentMode ?? 'test',
             stripePublishableKey: value.stripePublishableKey,
             stripeSecretKey: value.stripeSecretKey,
@@ -109,7 +140,7 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
           PaymentModel(
               isSelected: false,
               name: bankTransferKey,
-              image:  AppAssets.bankTransfer,
+              image: AppAssets.bankTransfer,
               accountName: value.accountName,
               accountNumber: value.accountNumber,
               bankName: value.bankName,
@@ -117,29 +148,48 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
               notes: value.notes)
         ]);
       }
-      if (value.codMethod == 1) {
+      if (value.manualPaymentMethods != null &&
+          value.manualPaymentMethods!.isNotEmpty) {
+        for (final manual in value.manualPaymentMethods!) {
+          paymentMethodList.add(
+            PaymentModel(
+              isSelected: false,
+              name: manual.code,
+              image: manual.iconUrl ?? '',
+              displayName: manual.name,
+              isManual: true,
+              manualMethod: manual,
+            ),
+          );
+        }
+      }
+      if (value.codMethod == 1 && value.isCodAllowed != false) {
         paymentMethodList.addAll([
           PaymentModel(
             isSelected: false,
             name: cashOnDeliveryKey,
-            image:  AppAssets.codPayment
+            image: AppAssets.codPayment,
           )
         ]);
       }
-      if (paymentMethodList.isNotEmpty)
+      if (paymentMethodList.isNotEmpty) {
         paymentMethodList[0].isSelected = true;
-      else {
+        emit(PaymentMethodFetchSuccess(
+          paymentMethodList,
+          paymentSettings: value,
+        ));
+      } else {
         emit(PaymentMethodFetchFailure(dataNotAvailableKey));
       }
-      emit(PaymentMethodFetchSuccess(paymentMethodList));
     }).catchError((e) {
       emit(PaymentMethodFetchFailure(e.toString()));
     });
   }
 
   setPaymentMethod(PaymentModel paymentMethod) {
-    List<PaymentModel> paymentMethodList =
-        List.from((state as PaymentMethodFetchSuccess).paymentMethods);
+    if (state is! PaymentMethodFetchSuccess) return;
+    final current = state as PaymentMethodFetchSuccess;
+    List<PaymentModel> paymentMethodList = List.from(current.paymentMethods);
 
     ///[Set defaultStore to 0 for all stores]
     for (var i = 0; i < paymentMethodList.length; i++) {
@@ -153,11 +203,14 @@ class PaymentMethodCubit extends Cubit<PaymentMethodState> {
     if (newDefaultStoreIdIndex != -1) {
       paymentMethodList[newDefaultStoreIdIndex] =
           paymentMethodList[newDefaultStoreIdIndex].copyWith(isSelected: true);
-      emit(PaymentMethodFetchSuccess(paymentMethodList));
+      emit(PaymentMethodFetchSuccess(
+        paymentMethodList,
+        paymentSettings: current.paymentSettings,
+      ));
     }
   }
 
-  List getPaymentMethodList() {
+  List<PaymentModel> getPaymentMethodList() {
     if (state is PaymentMethodFetchSuccess) {
       return (state as PaymentMethodFetchSuccess).paymentMethods;
     }

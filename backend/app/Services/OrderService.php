@@ -223,7 +223,7 @@ class OrderService
             $app_name = isset($settings['app_name']) && !empty($settings['app_name']) ? $settings['app_name'] : '';
 
             $currency = isset($settings['currency']) && !empty($settings['currency']) ? $settings['currency'] : '';
-            if (isset($settings['minimum_cart_amount']) && !empty($settings['minimum_cart_amount'])) {
+            if (empty($data['skip_min_cart_check']) && isset($settings['minimum_cart_amount']) && !empty($settings['minimum_cart_amount'])) {
                 $carttotal = $total + $delivery_charge;
                 // dd($total);
                 if ($carttotal < $settings['minimum_cart_amount']) {
@@ -335,20 +335,29 @@ class OrderService
             }
 
 
-            // $status = (isset($data['payment_method'])) && (strtolower($data['payment_method']) == 'cod' || $data['payment_method'] == 'paystack' || $data['payment_method'] == 'stripe' || $data['payment_method'] == 'razorpay') ? 'received' : 'awaiting';
             $status = ((isset($data['status'])) && !empty($data['status'])) ? $data['status'] : 'awaiting';
+            $paymentMethodLower = strtolower((string) ($data['payment_method'] ?? ''));
+            $hasUnpaidDeposit = ((float) ($data['deposit_amount'] ?? 0) > 0) && empty($data['deposit_paid']);
+
             if (isset($data['wallet_balance_used']) && $data['wallet_balance_used'] >= $final_total) {
                 $status = 'received';
             }
-            if ((isset($data['payment_method'])) &&
-                in_array(strtolower($data['payment_method']), ['cod', 'razorpay', 'paystack', 'stripe', 'phonepe', 'paypal'])
+            if ($paymentMethodLower !== '' &&
+                in_array($paymentMethodLower, ['razorpay', 'paystack', 'stripe', 'phonepe', 'paypal'], true)
             ) {
                 $status = 'received';
+            } elseif ($paymentMethodLower === 'cod' && !$hasUnpaidDeposit) {
+                $status = 'received';
+            } elseif (
+                str_starts_with($paymentMethodLower, 'manual') ||
+                in_array($paymentMethodLower, ['tabby', 'tamara'], true) ||
+                ($paymentMethodLower === 'cod' && $hasUnpaidDeposit)
+            ) {
+                $status = 'awaiting';
             }
             if ($data['is_wallet_used'] == '1' && !isset($data['payment_method'])) {
                 $data['payment_method'] = 'wallet';
             }
-            // dd($status);
             $order_payment_currency_data = fetchDetails(Currency::class, ['code' => $data['order_payment_currency_code']], ['id', 'exchange_rate']);
             $base_currency = app(CurrencyService::class)->getDefaultCurrency()->code;
             $order_data = [
@@ -375,7 +384,18 @@ class OrderService
                 'shipping_option_name' => $data['shipping_option']['shipping_option_name'] ?? null,
                 'shipping_carrier' => $data['shipping_option']['shipping_carrier'] ?? null,
                 'shipping_estimated_days' => $data['shipping_option']['shipping_estimated_days'] ?? null,
-                
+                'manual_payment_method_id' => $data['manual_payment_method_id'] ?? null,
+                'payment_reference_number' => $data['payment_reference_number'] ?? null,
+                'payment_receipt_path' => $data['payment_receipt_path'] ?? null,
+                'deposit_amount' => isset($data['deposit_amount']) ? round((float) $data['deposit_amount'], 2) : 0,
+                'deposit_paid' => !empty($data['deposit_paid']) ? 1 : 0,
+                'remaining_cod_amount' => isset($data['remaining_cod_amount']) ? round((float) $data['remaining_cod_amount'], 2) : 0,
+                'split_group_id' => $data['split_group_id'] ?? null,
+                'is_split_order' => !empty($data['is_split_order']) ? 1 : 0,
+                'split_reason' => $data['split_reason'] ?? null,
+                'gateway_session_id' => $data['gateway_session_id'] ?? null,
+                'gateway_payment_id' => $data['gateway_payment_id'] ?? null,
+
             ];
 
             if (isset($data['address_id']) && !empty($data['address_id'])) {
@@ -671,6 +691,19 @@ class OrderService
             \Log::info("Mail Debug: Checking status for mail trigger: '$status'");
             if ($status !== 'awaiting' && $status !== 'Awaiting') {
                 $this->sendOrderInvoiceMail($order_id);
+
+                try {
+                    $placedOrder = Order::find($order_id);
+                    $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                    if ($placedOrder && $flextockService->isConfigured() && $flextockService->shouldAutoFulfillOrder($placedOrder)) {
+                        $flextockService->createFulfillmentOrder($placedOrder);
+                    }
+                } catch (\Throwable $e) {
+                    \Log::warning('Flextock auto-fulfillment skipped/failed on placeOrder', [
+                        'order_id' => $order_id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
 
             app(CartService::class)->removeFromCart($data);

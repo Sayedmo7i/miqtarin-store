@@ -82,7 +82,11 @@ class CurrencyService
             $shipping_settings = app(SettingService::class)->getSettings('shipping_method', true);
             $shipping_settings = json_decode($shipping_settings, true);
 
-            if (isset($shipping_settings['shiprocket_shipping_method']) && $shipping_settings['shiprocket_shipping_method'] == 1) {
+            $shiprocketActive = config('features.show_india_shipping', false)
+                && isset($shipping_settings['shiprocket_shipping_method'])
+                && $shipping_settings['shiprocket_shipping_method'] == 1;
+
+            if ($shiprocketActive) {
                 $inr_details = $this->getCurrencyCodeSettings('INR');
                 $resolved = [
                     'symbol' => $inr_details[0]['symbol'] ?? '₹',
@@ -91,12 +95,21 @@ class CurrencyService
             } else {
                 $system_settings = app(SettingService::class)->getSettings('system_settings', true);
                 $system_settings = json_decode($system_settings, true);
-                $currency_code = session('currency') ?? $system_settings['currency_setting']['code'];
+                $activeRegion = app(RegionService::class)->getCurrentRegion();
+                $currency_code = session('currency')
+                    ?? ($activeRegion->currency_code ?: ($system_settings['currency_setting']['code'] ?? 'EGP'));
                 $currency_details = $this->getCurrencyCodeSettings($currency_code);
-                $resolved = [
-                    'symbol' => $currency_details[0]['symbol'] ?? $system_settings['currency_setting']['symbol'],
-                    'rate'   => (float) $currency_details[0]['exchange_rate'],
-                ];
+                if (!empty($currency_details)) {
+                    $resolved = [
+                        'symbol' => $currency_details[0]['symbol'] ?? $activeRegion->getLocalizedCurrencySymbol(),
+                        'rate'   => (float) ($currency_details[0]['exchange_rate'] ?: 1.0),
+                    ];
+                } else {
+                    $resolved = [
+                        'symbol' => $activeRegion->getLocalizedCurrencySymbol() ?: ($system_settings['currency_setting']['symbol'] ?? 'EGP'),
+                        'rate'   => (float) ($activeRegion->exchange_rate ?: 1.0),
+                    ];
+                }
             }
         }
 
@@ -107,12 +120,16 @@ class CurrencyService
     }
     public function getPriceCurrency($price)
     {
-        // Check if Shiprocket shipping is enabled
+        // Check if Shiprocket shipping is enabled and India shipping flag is active
         $shipping_settings = app(SettingService::class)->getSettings('shipping_method', true);
         $shipping_settings = json_decode($shipping_settings, true);
-        
+
         // If Shiprocket is enabled, return only INR currency data without conversion
-        if (isset($shipping_settings['shiprocket_shipping_method']) && $shipping_settings['shiprocket_shipping_method'] == 1) {
+        if (
+            config('features.show_india_shipping', false)
+            && isset($shipping_settings['shiprocket_shipping_method'])
+            && $shipping_settings['shiprocket_shipping_method'] == 1
+        ) {
             // Get INR currency details
             $inr_details = $this->getCurrencyCodeSettings('INR');
             

@@ -68,6 +68,7 @@
                     @endauth
                     <li><a href="{{ customUrl('return_policy') }}" wire:navigate>{{ labels('front_messages.return_refund_policy', 'Return & Refund Policy') }}</a></li>
                     <li><a href="{{ customUrl('shipping_policy') }}" wire:navigate>{{ labels('front_messages.shipping_policy', 'Shipping Policy') }}</a></li>
+                    <li><a href="{{ route('ai_assistant') }}" wire:navigate>{{ labels('front_messages.ai_assistant', 'المساعد الذكي') }}</a></li>
                 </ul>
             </div>
 

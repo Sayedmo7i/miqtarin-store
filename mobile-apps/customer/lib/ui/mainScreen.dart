@@ -46,6 +46,8 @@ import 'package:eshop_plus/core/api/apiEndPoints.dart';
 
 import 'package:eshop_plus/core/constants/hiveConstants.dart';
 import 'package:eshop_plus/core/services/deepLinkManager.dart';
+import 'package:eshop_plus/commons/widgets/region_selector_bottom_sheet.dart';
+import 'package:eshop_plus/services/region_service.dart';
 import 'package:eshop_plus/utils/notificationUtility.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -159,6 +161,19 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
       // Mark navigator as ready for deep links
       DeepLinkManager().markNavigatorReady();
+
+      // Prompt region selection on first launch if no region preference exists
+      if (!RegionService.instance.hasSelectedRegion && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !RegionService.instance.hasSelectedRegion) {
+            RegionSelectorBottomSheet.show(
+              context,
+              isFirstLaunch: true,
+              onRegionSelected: (_) => refreshProducts(),
+            );
+          }
+        });
+      }
     });
   }
 
@@ -241,6 +256,19 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 extendBody: true,
                 extendBodyBehindAppBar: true,
                 bottomNavigationBar: buildBottomBar,
+                floatingActionButton: _selectedIndex < 3
+                    ? FloatingActionButton.small(
+                        heroTag: 'muqtarin_ai_fab',
+                        backgroundColor: primaryColor,
+                        foregroundColor: goldColor,
+                        tooltip: 'المساعد الذكي — مقترن',
+                        onPressed: () => Utils.navigateToScreen(
+                          context,
+                          Routes.aiAssistantScreen,
+                        ),
+                        child: const Icon(Icons.auto_awesome_rounded),
+                      )
+                    : null,
                 body: MultiBlocListener(
                   listeners: [
                     BlocListener<AuthCubit, AuthState>(

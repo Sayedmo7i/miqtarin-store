@@ -166,6 +166,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ]),
                       buildListContainer([
                         buildLabel(supportAndInfoKey),
+                        buildListTile(
+                          Icons.auto_awesome_outlined,
+                          'المساعد الذكي — مقترن',
+                          () => Utils.navigateToScreen(
+                            context,
+                            Routes.aiAssistantScreen,
+                          ),
+                        ),
                         if (!context.read<UserDetailsCubit>().isGuestUser())
                           buildListTile(
                             Icons.support_agent_outlined,

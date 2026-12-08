@@ -102,10 +102,11 @@ class Checkout extends Component
         $settings = app(DeliveryService::class)->getDeliveryChargeSetting($store_id);
         $product_availability = [];
 
-        $is_digital_only_cart = !empty($cart_data['cart_items']) && collect($cart_data['cart_items'])->every(function ($item) {
+        $is_digital_region = app(\App\Services\RegionService::class)->isCurrentRegionDigitalOnly();
+        $is_digital_only_cart = $is_digital_region || (!empty($cart_data['cart_items']) && collect($cart_data['cart_items'])->every(function ($item) {
             $product = $item['product'] ?? ($item['comboproduct'] ?? null);
             return $product && (($product['type'] ?? '') === 'digital_product');
-        });
+        }));
 
         try {
             if (!$is_digital_only_cart && isset($settings[0]->product_deliverability_type) && !empty($settings[0]->product_deliverability_type)) {
@@ -217,6 +218,14 @@ class Checkout extends Component
 
         $payment_method = app(SettingService::class)->getSettings('payment_method', true);
         $payment_method = json_decode($payment_method);
+
+        $splitter = app(\App\Services\Cart\CartSplitterService::class);
+        $activeCodes = $splitter->resolveActiveStoreMethodCodes($payment_method);
+        $cart_analysis = $splitter->analyzeCart($cart_data['cart_items'] ?? [], $activeCodes);
+        $manual_payment_methods = app(\App\Services\Payment\ManualPaymentService::class)->activeMethods()->values()->all();
+        $tabby_config = app(\App\Services\Payment\TabbyPaymentService::class)->getConfig();
+        $tamara_config = app(\App\Services\Payment\TamaraPaymentService::class)->getConfig();
+
         return view('livewire.' . config('constants.theme') . '.cart.checkout', [
             'cart_data' => $cart_data,
             'final_total' => $final_total,
@@ -230,6 +239,10 @@ class Checkout extends Component
             'time_slots' => $time_slots,
             'payment_method' => $payment_method,
             'user_details' => $user_details,
+            'cart_analysis' => $cart_analysis,
+            'manual_payment_methods' => $manual_payment_methods,
+            'tabby_config' => $tabby_config,
+            'tamara_config' => $tamara_config,
         ])->title('Checkout |');
     }
 

@@ -21,6 +21,7 @@ import 'package:eshop_plus/ui/cart/models/cart.dart';
 
 import 'package:eshop_plus/commons/product/models/product.dart';
 
+import 'package:eshop_plus/ui/explore/productDetails/widgets/bnplInstallmentWidget.dart';
 import 'package:eshop_plus/ui/explore/productDetails/widgets/checkDeliverableContainer.dart';
 import 'package:eshop_plus/ui/explore/productDetails/widgets/compareWithSimilarItemsContainer.dart';
 import 'package:eshop_plus/ui/explore/productDetails/widgets/offerContainer.dart';
@@ -267,6 +268,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 ProductInfoContainer(
                                   product: product,
                                   key: _infoKey,
+                                ),
+                                BnplInstallmentWidget(
+                                  product: product,
+                                  price: product.hasSpecialPrice()
+                                      ? product.getPrice()
+                                      : product.getBasePrice(),
                                 ),
                                 DesignConfig.smallHeightSizedBox,
                                 if (product.type != comboProductType &&

@@ -18,6 +18,10 @@ use App\Http\Controllers\Admin\StoreController;
 use App\Http\Controllers\Seller\CategoryController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\DeepLinkRedirectController;
+use App\Http\Controllers\Payment\TabbyController;
+use App\Http\Controllers\Payment\TamaraController;
+use App\Http\Controllers\Fulfillment\FlextockController;
+use App\Http\Controllers\Shipping\BostaController;
 
 use App\Jobs\SendOrderNotificationJob;
 use Imagine\Filter\Basic\Rotate;
@@ -428,10 +432,10 @@ Route::middleware(['CheckInstallation'])->group(function () {
 
     Route::group(['middleware' => ['auth']], function () {
         // Routes that only admins can access
-        include_once("admin_routes.php");
-        include_once("seller_routes.php");
-        include_once("delivery_boy_routes.php");
-        include_once("affiliate_routes.php");
+        include("admin_routes.php");
+        include("seller_routes.php");
+        include("delivery_boy_routes.php");
+        include("affiliate_routes.php");
     });
 
     Route::get('admin/media/image', [MediaController::class, 'dynamic_image'])->name('admin.dynamic_image');
@@ -443,8 +447,10 @@ Route::middleware(['CheckInstallation'])->group(function () {
 
     Route::get('/seller/media/list', [SellerMediaController::class, 'list'])->name('seller.media.list');
 
+    Route::post('/region/switch', [\App\Http\Controllers\RegionController::class, 'switchRegion'])->name('region.switch');
+
     if ($frontEndExists) {
-        include_once("front_end_routes.php");
+        include("front_end_routes.php");
     }
 
     //webhook route
@@ -455,6 +461,23 @@ Route::middleware(['CheckInstallation'])->group(function () {
     Route::post('/admin/webhook/phonepe_webhook', [Webhook::class, 'phonepe_webhook']);
 
     Route::get('admin/webhook/spr_webhook', [Webhook::class, 'spr_webhook'])->name('admin.spr_webhook');
+
+    // Tabby & Tamara BNPL routes
+    Route::prefix('payment/tabby')->group(function () {
+        Route::post('/initiate', [TabbyController::class, 'initiate'])->middleware('auth')->name('payment.tabby.initiate');
+        Route::post('/webhook', [TabbyController::class, 'webhook'])->name('payment.tabby.webhook');
+        Route::get('/success', [TabbyController::class, 'success'])->name('payment.tabby.success');
+        Route::get('/cancel', [TabbyController::class, 'cancel'])->name('payment.tabby.cancel');
+        Route::get('/failure', [TabbyController::class, 'failure'])->name('payment.tabby.failure');
+    });
+
+    Route::prefix('payment/tamara')->group(function () {
+        Route::post('/initiate', [TamaraController::class, 'initiate'])->middleware('auth')->name('payment.tamara.initiate');
+        Route::post('/webhook', [TamaraController::class, 'webhook'])->name('payment.tamara.webhook');
+        Route::get('/success', [TamaraController::class, 'success'])->name('payment.tamara.success');
+        Route::get('/cancel', [TamaraController::class, 'cancel'])->name('payment.tamara.cancel');
+        Route::get('/failure', [TamaraController::class, 'failure'])->name('payment.tamara.failure');
+    });
 });
 Route::get('admin/orders/generat_invoice_PDF/{id}/{user_id}', [OrderController::class, 'generatInvoicePDF'])
     ->name('admin.orders.generatInvoicePDF');
@@ -507,6 +530,21 @@ Route::get('/test-deep-links', function () {
 
     return view('test-deep', compact('products', 'sellers', 'blogs'));
 })->name('test.deep.links');
+
+// Bosta Shipping (Egypt) & Flextock Fulfillment Web / Webhook / Tracking Routes
+Route::post('/shipping/bosta/webhook', [BostaController::class, 'webhook'])->name('shipping.bosta.webhook');
+Route::get('/shipping/bosta/track/{trackingNumber}', [BostaController::class, 'track'])->name('shipping.bosta.track');
+Route::get('/shipping/bosta/calculate-price', [BostaController::class, 'calculatePrice'])->name('shipping.bosta.calculate_price');
+Route::get('/shipping/bosta/cities', [BostaController::class, 'cities'])->name('shipping.bosta.cities');
+Route::post('/fulfillment/flextock/webhook', [FlextockController::class, 'webhook'])->name('fulfillment.flextock.webhook');
+
+Route::middleware(['auth'])->group(function () {
+    Route::post('/shipping/bosta/create', [BostaController::class, 'create'])->name('shipping.bosta.create');
+    Route::post('/shipping/bosta/bulk-create', [BostaController::class, 'bulkCreate'])->name('shipping.bosta.bulk_create');
+    Route::get('/shipping/bosta/waybill/{orderId}', [BostaController::class, 'waybill'])->name('shipping.bosta.waybill');
+    Route::post('/shipping/bosta/cancel/{orderId}', [BostaController::class, 'cancel'])->name('shipping.bosta.cancel');
+    Route::post('/shipping/bosta/collect-cash/{orderId}', [BostaController::class, 'collectCash'])->name('shipping.bosta.collect_cash');
+});
 
 // =======================================
 

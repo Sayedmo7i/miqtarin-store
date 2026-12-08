@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:eshop_plus/commons/blocs/userDetailsCubit.dart';
 import 'package:eshop_plus/commons/product/models/attribute.dart';
 import 'package:eshop_plus/commons/product/models/productMinMaxPrice.dart';
@@ -121,6 +122,13 @@ class Product {
   final bool? bestSeller;
   final bool? newArrival;
   final List<Map<String, dynamic>>? customFields;
+  final List<String>? allowedPaymentMethods;
+  final bool? onlineOnly;
+  final bool? requiresDeposit;
+  final String? depositType;
+  final double? depositAmount;
+  final String? depositNoteEn;
+  final String? depositNoteAr;
 
   Product({
     this.id,
@@ -214,6 +222,13 @@ class Product {
     this.bestSeller,
     this.newArrival,
     this.customFields,
+    this.allowedPaymentMethods,
+    this.onlineOnly,
+    this.requiresDeposit,
+    this.depositType,
+    this.depositAmount,
+    this.depositNoteEn,
+    this.depositNoteAr,
   });
 
   Product.fromJson(Map<String, dynamic> json)
@@ -248,7 +263,9 @@ class Product {
       storeSlug = json['store_slug'] as String?,
       productIds = json['product_ids'] as String?,
       productVariantIds = json['product_variant_ids']?.toString(),
-      codAllowed = json['cod_allowed'] as int?,
+      codAllowed = json['cod_allowed'] is bool
+          ? ((json['cod_allowed'] as bool) ? 1 : 0)
+          : int.tryParse(json['cod_allowed']?.toString() ?? ''),
       downloadAllowed = json['download_allowed'] as int?,
       downloadType = json['download_type'] as String?,
       downloadLink = json['download_link'] as String?,
@@ -370,7 +387,48 @@ class Product {
       newArrival = json['new_arrival'] ?? false,
       customFields = (json['custom_fields'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+      allowedPaymentMethods = _parseAllowedMethods(json['allowed_payment_methods']),
+      onlineOnly = _parseBoolFlag(json['online_only']),
+      requiresDeposit = _parseBoolFlag(json['requires_deposit']),
+      depositType = json['deposit_type']?.toString(),
+      depositAmount = double.tryParse((json['deposit_amount'] ?? '').toString()),
+      depositNoteEn = json['deposit_note_en']?.toString(),
+      depositNoteAr = json['deposit_note_ar']?.toString();
+
+  static List<String>? _parseAllowedMethods(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is List) {
+      final list = raw
+          .map((e) => e.toString().trim().toLowerCase())
+          .where((e) => e.isNotEmpty)
           .toList();
+      return list.isEmpty ? null : list;
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final list = decoded
+              .map((e) => e.toString().trim().toLowerCase())
+              .where((e) => e.isNotEmpty)
+              .toList();
+          return list.isEmpty ? null : list;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  static bool? _parseBoolFlag(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    final s = raw.toString().trim().toLowerCase();
+    if (s == '1' || s == 'true') return true;
+    if (s == '0' || s == 'false') return false;
+    return null;
+  }
 
   static Product fromMostSellingProductJson(Map<String, dynamic> json) {
     return Product(
@@ -479,6 +537,13 @@ class Product {
     'best_seller': bestSeller,
     'new_arrival': newArrival,
     'custom_fields': customFields,
+    'allowed_payment_methods': allowedPaymentMethods,
+    'online_only': onlineOnly,
+    'requires_deposit': requiresDeposit,
+    'deposit_type': depositType,
+    'deposit_amount': depositAmount,
+    'deposit_note_en': depositNoteEn,
+    'deposit_note_ar': depositNoteAr,
   };
 
   bool isProductOutOfStock() {
@@ -621,5 +686,21 @@ class Product {
 
   bool hasAnyRating() {
     return (rating ?? "").isNotEmpty && (double.tryParse(rating!)) != 0;
+  }
+
+  bool supportsPaymentGateway(String gatewayCode) {
+    final code = gatewayCode.trim().toLowerCase();
+    if (onlineOnly == true &&
+        (code == 'cod' || code == 'cash_on_delivery')) {
+      return false;
+    }
+    if (codAllowed == 0 && (code == 'cod' || code == 'cash_on_delivery')) {
+      return false;
+    }
+    final allowed = allowedPaymentMethods;
+    if (allowed == null || allowed.isEmpty) {
+      return true;
+    }
+    return allowed.contains(code);
   }
 }

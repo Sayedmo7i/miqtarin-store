@@ -280,22 +280,28 @@
 
                     </div>
                     <div class="modal-body ">
-                        <ol>
-                            <li> After adding the pickup location you need to verify the pickup location on
-                                shiprocket
-                                dashboard.</li>
-                            <li> Note: You can verify unverified pickup locations from <a
-                                    href="https://app.shiprocket.in/company-pickup-location?redirect_url=" target="_blank"
-                                    class="text-decoration-underline text-danger">shiprocket
-                                    dashboard </a>. New number in
-                                pickup location has to be verified once, Later additions of pickup locations with a
-                                same
-                                number will not require verification.</li>
-                            <li> After verifying the pickup location in shiprocket, you need to verify that location
-                                in
-                                table.</li>
-                            <li> You will find Verified column in pickup location table in this page.</li>
-                        </ol>
+                        @if (config('features.show_india_shipping', false))
+                            <ol>
+                                <li> After adding the pickup location you need to verify the pickup location on
+                                    shiprocket
+                                    dashboard.</li>
+                                <li> Note: You can verify unverified pickup locations from <a
+                                        href="https://app.shiprocket.in/company-pickup-location?redirect_url=" target="_blank"
+                                        class="text-decoration-underline text-danger">shiprocket
+                                        dashboard </a>. New number in
+                                    pickup location has to be verified once, Later additions of pickup locations with a
+                                    same
+                                    number will not require verification.</li>
+                                <li> After verifying the pickup location in shiprocket, you need to verify that location
+                                    in
+                                    table.</li>
+                                <li> You will find Verified column in pickup location table in this page.</li>
+                            </ol>
+                        @else
+                            <p class="mb-0">
+                                {{ labels('admin_labels.pickup_location_verification_note', 'Review pickup locations in the table and toggle their verification status once confirmed by operations.') }}
+                            </p>
+                        @endif
                     </div>
                 </div>
             </div>

@@ -36,6 +36,7 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \App\Http\Middleware\LanguageManager::class,
+            \App\Http\Middleware\RegionMiddleware::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\GetDefaultData::class,
             \App\Http\Middleware\SetDefaultStore::class,
@@ -44,6 +45,7 @@ class Kernel extends HttpKernel
 
         'api' => [
             \Illuminate\Routing\Middleware\ThrottleRequests::class . ':api',
+            \App\Http\Middleware\RegionMiddleware::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
     ];
@@ -58,6 +60,7 @@ class Kernel extends HttpKernel
     protected $middlewareAliases = [
         'check_token' => \App\Http\Middleware\CheckToken::class,
         'language' => \App\Http\Middleware\LanguageMiddleware::class,
+        'region' => \App\Http\Middleware\RegionMiddleware::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,

@@ -197,8 +197,12 @@
         {{ $slot }}
         @if (!file_exists($sqlDumpPath) && !file_exists($installViewPath))
             <livewire:footer.footer />
+            <x-region.welcome-modal />
         @endif
         <x-include-modal.modals />
+        @if (!file_exists($sqlDumpPath) && !file_exists($installViewPath))
+            <x-ai.floating-widget />
+        @endif
         <link rel="stylesheet" href="{{ asset('frontend/elegant/css/lightbox.css') }}">
         <script>
             if ("serviceWorker" in navigator) {

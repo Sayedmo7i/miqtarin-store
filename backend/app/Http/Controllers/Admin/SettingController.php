@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\Log;
 use App\Traits\HandlesValidation;
 use App\Services\SettingService;
 use App\Services\FirebaseNotificationService;
+use App\Http\Requests\BostaSettingsRequest;
+use App\Http\Requests\FlextockSettingsRequest;
+use App\Services\Shipping\BostaShippingService;
+use App\Services\Fulfillment\FlextockService;
 
 class SettingController extends Controller
 {
@@ -587,6 +591,9 @@ class SettingController extends Controller
             $request->phonepe_method == '0' && $request->paypal_method == '0' && $request->razorpay_method == '0'
             && $request->paystack_method == '0' && $request->stripe_method == '0'
             && $request->cod_method == '0'
+            && ($request->direct_bank_transfer_method ?? '0') == '0'
+            && ($request->tabby_method ?? '0') == '0'
+            && ($request->tamara_method ?? '0') == '0'
         ) {
             $response = [
                 'error' => true,
@@ -671,18 +678,39 @@ class SettingController extends Controller
                 return $response;
             }
         }
+        if ($request->tabby_method == '1') {
+            $rules = [
+                'tabby_mode' => 'required|in:sandbox,production',
+                'tabby_merchant_code' => 'required|string',
+                'tabby_public_key' => 'required|string',
+                'tabby_secret_key' => 'required|string',
+            ];
+
+            if ($response = $this->HandlesValidation($request, $rules)) {
+                return $response;
+            }
+        }
+        if ($request->tamara_method == '1') {
+            $rules = [
+                'tamara_mode' => 'required|in:sandbox,production',
+                'tamara_merchant_code' => 'required|string',
+                'tamara_public_key' => 'required|string',
+                'tamara_secret_key' => 'required|string',
+            ];
+
+            if ($response = $this->HandlesValidation($request, $rules)) {
+                return $response;
+            }
+        }
         // Prepare the data to be stored
         $data = [
             'variable' => 'payment_method',
             'value' => json_encode([
                 'phonepe_method' => isset($request->phonepe_method) && $request->phonepe_method == "1" ? 1 : 0,
                 'phonepe_mode' => $request->phonepe_mode,
-                'phonepe_merchant_id' => $request->phonepe_merchant_id,
-                // 'phonepe_salt_index' => $request->phonepe_salt_index,
-                // 'phonepe_salt_key' => $request->phonepe_salt_key,
+                'phonepe_merchant_id' => $request->phonepe_merchant_id ?? "",
                 'phonepe_client_id' => $request->phonepe_client_id ?? "",
                 'phonepe_client_secret' => $request->phonepe_client_secret ?? "",
-                'phonepe_merchant_id' => $request->phonepe_merchant_id ?? "",
                 'paypal_method' => isset($request->paypal_method) && $request->paypal_method == "1" ? 1 : 0,
                 'paypal_mode' => $request->paypal_mode,
                 'paypal_business_email' => $request->paypal_business_email,
@@ -702,7 +730,6 @@ class SettingController extends Controller
                 'stripe_secret_key' => $request->stripe_secret_key,
                 'stripe_webhook_secret_key' => $request->stripe_webhook_secret_key,
                 'stripe_currency_code' => $request->stripe_currency_code,
-                'notes' => $request->notes,
                 'cod_method' => isset($request->cod_method) && $request->cod_method == "1" ? 1 : 0,
                 'direct_bank_transfer_method' => isset($request->direct_bank_transfer_method) && $request->direct_bank_transfer_method == "1" ? 1 : 0,
                 'account_name' => $request->account_name,
@@ -710,6 +737,20 @@ class SettingController extends Controller
                 'bank_name' => $request->bank_name,
                 'bank_code' => $request->bank_code,
                 'notes' => $request->notes,
+                'tabby_method' => isset($request->tabby_method) && $request->tabby_method == "1" ? 1 : 0,
+                'tabby_mode' => $request->tabby_mode ?? 'sandbox',
+                'tabby_merchant_code' => $request->tabby_merchant_code ?? '',
+                'tabby_public_key' => $request->tabby_public_key ?? '',
+                'tabby_secret_key' => $request->tabby_secret_key ?? '',
+                'tabby_webhook_secret' => $request->tabby_webhook_secret ?? '',
+                'tabby_currency' => $request->tabby_currency ?? 'SAR',
+                'tamara_method' => isset($request->tamara_method) && $request->tamara_method == "1" ? 1 : 0,
+                'tamara_mode' => $request->tamara_mode ?? 'sandbox',
+                'tamara_merchant_code' => $request->tamara_merchant_code ?? '',
+                'tamara_public_key' => $request->tamara_public_key ?? '',
+                'tamara_secret_key' => $request->tamara_secret_key ?? '',
+                'tamara_notification_token' => $request->tamara_notification_token ?? '',
+                'tamara_currency' => $request->tamara_currency ?? 'SAR',
             ], JSON_UNESCAPED_SLASHES),
         ];
         // Check if settings already exist in the database
@@ -743,8 +784,15 @@ class SettingController extends Controller
     {
         $settings = app(SettingService::class)->getSettings('shipping_method', true);
         $settings = json_decode($settings, true);
+        $bostaSettings = app(BostaShippingService::class)->getConfig();
+        $flextockSettings = app(FlextockService::class)->getConfig();
+        $sellers = Seller::with('user')->get();
+
         return view('admin.pages.forms.shipping_settings', [
-            'settings' => $settings
+            'settings' => $settings,
+            'bostaSettings' => $bostaSettings,
+            'flextockSettings' => $flextockSettings,
+            'sellers' => $sellers,
         ]);
     }
     public function storeShippingSettings(Request $request)
@@ -881,6 +929,82 @@ class SettingController extends Controller
                 ]);
             }
         }
+    }
+
+    public function storeBostaSettings(BostaSettingsRequest $request)
+    {
+        $validated = $request->validated();
+        $existing = app(BostaShippingService::class)->getConfig();
+
+        $payload = [
+            'enabled' => (bool) ($validated['enabled'] ?? $request->boolean('enabled')),
+            'api_key' => filled($validated['api_key'] ?? null) ? $validated['api_key'] : ($existing['api_key'] ?? ''),
+            'account_id' => (string) ($validated['account_id'] ?? ''),
+            'environment' => $validated['environment'],
+            'webhook_secret' => filled($validated['webhook_secret'] ?? null) ? $validated['webhook_secret'] : ($existing['webhook_secret'] ?? ''),
+            'default_pickup_city' => (string) ($validated['default_pickup_city'] ?? 'Cairo'),
+            'country_id' => (string) ($validated['country_id'] ?? '60e4482c7cb7d4bc4849c4d5'),
+        ];
+
+        $data = [
+            'variable' => 'bosta_settings',
+            'value' => json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ];
+
+        $settingData = Setting::where('variable', 'bosta_settings')->first();
+        if ($settingData === null) {
+            Setting::create($data);
+        } else {
+            $settingData->update($data);
+        }
+
+        return response()->json([
+            'error' => false,
+            'message' => labels('admin_labels.bosta_settings_saved', 'Bosta shipping settings saved successfully.'),
+        ]);
+    }
+
+    public function storeFlextockSettings(FlextockSettingsRequest $request)
+    {
+        $validated = $request->validated();
+        $existing = app(FlextockService::class)->getConfig();
+
+        $enabledSellers = array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) ($validated['enabled_sellers'] ?? ''))
+        )));
+
+        $payload = [
+            'enabled' => (bool) ($validated['enabled'] ?? $request->boolean('enabled')),
+            'api_key' => filled($validated['api_key'] ?? null) ? $validated['api_key'] : ($existing['api_key'] ?? ''),
+            'username' => (string) ($validated['username'] ?? ''),
+            'password' => filled($validated['password'] ?? null) ? $validated['password'] : ($existing['password'] ?? ''),
+            'environment' => $validated['environment'],
+            'webhook_secret' => filled($validated['webhook_secret'] ?? null) ? $validated['webhook_secret'] : ($existing['webhook_secret'] ?? ''),
+            'default_warehouse' => (string) ($validated['default_warehouse'] ?? 'Cairo-FC-01'),
+            'low_stock_threshold' => (int) ($validated['low_stock_threshold'] ?? 5),
+            'auto_create_bosta_waybill' => isset($validated['auto_create_bosta_waybill'])
+                ? (bool) $validated['auto_create_bosta_waybill']
+                : $request->boolean('auto_create_bosta_waybill'),
+            'enabled_sellers' => $enabledSellers,
+        ];
+
+        $data = [
+            'variable' => 'flextock_settings',
+            'value' => json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ];
+
+        $settingData = Setting::where('variable', 'flextock_settings')->first();
+        if ($settingData === null) {
+            Setting::create($data);
+        } else {
+            $settingData->update($data);
+        }
+
+        return response()->json([
+            'error' => false,
+            'message' => labels('admin_labels.flextock_settings_saved', 'Flextock fulfillment settings saved successfully.'),
+        ]);
     }
 
     public function currencySettings()

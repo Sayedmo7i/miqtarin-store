@@ -59,6 +59,33 @@ class Product extends Model
         'no_of_ratings',
         'minimum_free_delivery_order_qty',
         'delivery_charges',
+        'shipping_class',
+        'return_window_days',
+        'return_conditions',
+        'cancellation_policy',
+        'allow_deposit',
+        'deposit_percentage',
+        'allowed_payment_methods',
+        'requires_deposit',
+        'deposit_type',
+        'deposit_amount',
+        'deposit_note_ar',
+        'deposit_note_en',
+        'online_only',
+        'fulfilled_by_flextock',
+        'flextock_warehouse_stock',
+        'flextock_last_synced_at',
+    ];
+
+    protected $casts = [
+        'allowed_payment_methods' => 'array',
+        'requires_deposit' => 'boolean',
+        'deposit_amount' => 'float',
+        'online_only' => 'boolean',
+        'cod_allowed' => 'boolean',
+        'fulfilled_by_flextock' => 'boolean',
+        'flextock_warehouse_stock' => 'integer',
+        'flextock_last_synced_at' => 'datetime',
     ];
 
     // public function category()
@@ -197,6 +224,20 @@ class Product extends Model
         return $this->hasOne(Product_variants::class)->orderBy('id');
     }
 
+    public function regionSettings()
+    {
+        return $this->hasMany(ProductRegionSetting::class, 'product_id');
+    }
 
+    public function scopeVisibleInRegion(\Illuminate\Database\Eloquent\Builder $query, ?StoreRegion $region = null): \Illuminate\Database\Eloquent\Builder
+    {
+        if (!$region || !$region->exists) {
+            return $query;
+        }
 
+        return $query->whereDoesntHave('regionSettings', function (\Illuminate\Database\Eloquent\Builder $sub) use ($region): void {
+            $sub->where('store_region_id', $region->id)
+                ->where('is_visible', false);
+        });
+    }
 }

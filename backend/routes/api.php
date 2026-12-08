@@ -79,6 +79,10 @@ Route::get('deep_link/generate', [ApiController::class , 'generate_deep_link']);
 Route::get('deep_link/redirect', [ApiController::class , 'deep_link_redirect']);
 
 Route::post('verify_credentials', [ApiController::class , 'verify_credentials']);
+
+// Regional multi-store endpoints (country/region switcher)
+Route::get('regions', [\App\Http\Controllers\RegionController::class, 'apiIndex'])->name('api.regions.index');
+Route::post('regions/select', [\App\Http\Controllers\RegionController::class, 'apiSelect'])->name('api.regions.select');
 // -------------------------------------------------------------------------------------
 
 Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {
@@ -133,6 +137,21 @@ Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {
     Route::post('razorpay_create_order', [ApiController::class , 'razorpay_create_order']);
     Route::get('paystack_webview', [ApiController::class , 'paystack_webview']);
     Route::post('track_affiliate_conversion', [ApiController::class , 'track_affiliate_conversion']);
+    Route::get('get_manual_payment_methods', [ApiController::class , 'get_manual_payment_methods'])->middleware('language');
+    Route::post('payment/tabby/initiate', [ApiController::class , 'tabby_initiate']);
+    Route::post('payment/tamara/initiate', [ApiController::class , 'tamara_initiate']);
+    Route::post('send_manual_payment_proof', [ApiController::class , 'send_manual_payment_proof']);
+    Route::get('bosta/track_order', [\App\Http\Controllers\Shipping\BostaController::class, 'apiTrackOrder']);
 // Route::get('get_paypal_link', [ApiController::class, 'get_paypal_link']);
 // Route::get('/paypal_transaction_webview', [ApiController::class, 'paypal_transaction_webview'])->name('paypal_transaction_webview');
+});
+
+// AI Shopping Assistant & Magic Product Input (v1)
+Route::prefix('v1/ai')->group(function () {
+    Route::post('chat', [\App\Http\Controllers\API\AIAssistantController::class, 'chat'])
+        ->middleware('throttle:ai_assistant');
+    Route::get('history', [\App\Http\Controllers\API\AIAssistantController::class, 'history']);
+    Route::delete('clear', [\App\Http\Controllers\API\AIAssistantController::class, 'clear']);
+    Route::post('magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+        ->middleware(['auth:sanctum', 'throttle:ai_assistant']);
 });

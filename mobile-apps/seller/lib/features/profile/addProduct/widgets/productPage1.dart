@@ -54,6 +54,7 @@ class ProductPage1 extends StatefulWidget {
   final Map<String, ProductVariant> selectedProducts;
   final Map<String, Product> selectedSimilarProducts;
   final Function? changeProductType;
+  final VoidCallback? onMagicInputTap;
   final Product? product;
   const ProductPage1(
       {super.key,
@@ -65,6 +66,7 @@ class ProductPage1 extends StatefulWidget {
       required this.descControllers,
       required this.focusNodes,
       required this.changeProductType,
+      this.onMagicInputTap,
       this.product});
 
   @override
@@ -466,6 +468,63 @@ class _ProductPage1State extends State<ProductPage1> {
       child: Column(
         crossAxisAlignment: .start,
         children: <Widget>[
+          if (!isAddEditComboProduct && widget.onMagicInputTap != null) ...[
+            InkWell(
+              onTap: widget.onMagicInputTap,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      primaryColor,
+                      primaryColor.withValues(alpha: 0.88),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: goldColor, size: 22),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'الإدخال السحري بالذكاء الاصطناعي',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'الصق وصف المورد لتعبئة الحقول تلقائياً',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            DesignConfig.defaultHeightSizedBox,
+          ],
           Utils.buildLanguagesWidget(
               context: context,
               selectedLang: selectedLang,

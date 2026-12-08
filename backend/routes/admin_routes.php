@@ -50,6 +50,10 @@ use App\Http\Controllers\Admin\CustomFieldController;
 use App\Http\Controllers\Admin\AffiliateSettingController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\SeoController;
+use App\Http\Controllers\Admin\RegionController;
+use App\Http\Controllers\Admin\ManualPaymentMethodController;
+use App\Http\Controllers\Fulfillment\FlextockController;
+use App\Http\Controllers\Shipping\BostaController;
 
 Route::get('admin/cronjob/settleSellerCommission', [CronJobController::class, 'settleSellerCommission'])->middleware(['demo_restriction'])->middleware('permissions:edit seller');
 Route::get('admin/cronjob/settleCashbackDiscount', [CronJobController::class, 'settleCashbackDiscount'])->middleware(['demo_restriction']);
@@ -190,9 +194,22 @@ Route::group(
 
             Route::post("settings/payment_settings", [SettingController::class, 'storePaymentSetting'])->name('payment_setting.store')->middleware(['demo_restriction'])->middleware('permissions:edit payment_method_setting');
 
+            Route::prefix('payment/manual_methods')->name('admin.manual_payment_methods.')->group(function () {
+                Route::get('/', [ManualPaymentMethodController::class, 'index'])->name('index');
+                Route::get('/create', [ManualPaymentMethodController::class, 'create'])->name('create');
+                Route::post('/', [ManualPaymentMethodController::class, 'store'])->name('store')->middleware(['demo_restriction']);
+                Route::get('/{paymentMethod}/edit', [ManualPaymentMethodController::class, 'edit'])->name('edit');
+                Route::put('/{paymentMethod}', [ManualPaymentMethodController::class, 'update'])->name('update')->middleware(['demo_restriction']);
+                Route::delete('/{paymentMethod}', [ManualPaymentMethodController::class, 'destroy'])->name('destroy')->middleware(['demo_restriction']);
+                Route::post('/{paymentMethod}/toggle', [ManualPaymentMethodController::class, 'toggle'])->name('toggle')->middleware(['demo_restriction']);
+                Route::post('/reorder', [ManualPaymentMethodController::class, 'reorder'])->name('reorder')->middleware(['demo_restriction']);
+            });
+
             Route::get("settings/shipping_settings", [SettingController::class, 'shippingSettings'])->name('shipping_settings');
 
             Route::post("settings/shipping_settings", [SettingController::class, 'storeShippingSettings'])->name('shipping_settings.store')->middleware(['demo_restriction'])->middleware('permissions:edit shipping_method_setting');
+            Route::post("settings/shipping_settings/bosta", [SettingController::class, 'storeBostaSettings'])->name('admin.shipping.bosta.settings')->middleware(['demo_restriction'])->middleware('permissions:edit shipping_method_setting');
+            Route::post("settings/shipping_settings/flextock", [SettingController::class, 'storeFlextockSettings'])->name('admin.fulfillment.flextock.settings')->middleware(['demo_restriction'])->middleware('permissions:edit shipping_method_setting');
 
             Route::get("settings/time_slot_settings", [SettingController::class, 'timeSlotSettings'])->name('time_slot_settings');
 
@@ -1255,6 +1272,50 @@ Route::group(
             // Sitemap & Robots
             Route::get('/sitemap', [SeoController::class, 'sitemapAndRobots'])->name('admin.seo.sitemap')->middleware('permissions:view seo');
             Route::post('/robots', [SeoController::class, 'updateRobotsTxt'])->name('admin.seo.robots.update')->middleware(['demo_restriction'])->middleware('permissions:edit seo');
+        });
+
+        // Store Regions (Regional Multi-Store & Country Switcher)
+        Route::prefix('admin/regions')->name('admin.regions.')->group(function () {
+            Route::get('/', [RegionController::class, 'index'])->name('index');
+            Route::get('/create', [RegionController::class, 'create'])->name('create');
+            Route::post('/', [RegionController::class, 'store'])->name('store')->middleware(['demo_restriction']);
+            Route::get('/{region}/edit', [RegionController::class, 'edit'])->name('edit');
+            Route::put('/{region}', [RegionController::class, 'update'])->name('update')->middleware(['demo_restriction']);
+            Route::delete('/{region}', [RegionController::class, 'destroy'])->name('destroy')->middleware(['demo_restriction']);
+            Route::post('/{region}/toggle-status', [RegionController::class, 'toggleStatus'])->name('toggle_status')->middleware(['demo_restriction']);
+            Route::get('/{region}/products', [RegionController::class, 'products'])->name('products');
+            Route::post('/{region}/products', [RegionController::class, 'updateProducts'])->name('products.update')->middleware(['demo_restriction']);
+        });
+
+        // Bosta Shipping (Egypt) Management
+        Route::prefix('admin/shipping/bosta')->group(function () {
+            Route::get('/', [BostaController::class, 'index'])->name('admin.shipping.bosta.index');
+            Route::get('/list', [BostaController::class, 'list'])->name('admin.shipping.bosta.list');
+        });
+
+        // Flextock Fulfillment & Warehouse Inventory Management
+        Route::prefix('admin/fulfillment/flextock')->group(function () {
+            Route::get('/', [FlextockController::class, 'dashboard'])->name('admin.fulfillment.flextock.index');
+            Route::post('/sync-product/{product}', [FlextockController::class, 'syncProduct'])->name('admin.fulfillment.flextock.sync_product')->middleware(['demo_restriction']);
+            Route::post('/sync-all', [FlextockController::class, 'syncAll'])->name('admin.fulfillment.flextock.sync_all')->middleware(['demo_restriction']);
+            Route::post('/pull-inventory', [FlextockController::class, 'pullInventory'])->name('admin.fulfillment.flextock.pull_inventory')->middleware(['demo_restriction']);
+            Route::post('/orders/{order}', [FlextockController::class, 'createOrder'])->name('admin.fulfillment.flextock.create_order')->middleware(['demo_restriction']);
+            Route::post('/orders/{flextockOrderId}/cancel', [FlextockController::class, 'cancelOrder'])->name('admin.fulfillment.flextock.cancel_order')->middleware(['demo_restriction']);
+            Route::get('/orders/{flextockOrderId}/track', [FlextockController::class, 'trackOrder'])->name('admin.fulfillment.flextock.track_order');
+        });
+
+        // AI Shopping Assistant Configuration & Magic Product Fill
+        Route::prefix('admin/ai')->group(function () {
+            Route::get('/assistant-settings', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'index'])
+                ->name('admin.ai.assistant_settings');
+            Route::post('/assistant-settings', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'update'])
+                ->name('admin.ai.assistant_settings.update')
+                ->middleware(['demo_restriction']);
+            Route::post('/assistant-settings/simulate', [\App\Http\Controllers\Admin\AIAssistantSettingsController::class, 'simulate'])
+                ->name('admin.ai.assistant_settings.simulate');
+            Route::post('/magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+                ->name('admin.ai.magic_product_fill')
+                ->middleware('throttle:ai_assistant');
         });
     }
 

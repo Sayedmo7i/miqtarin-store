@@ -111,4 +111,6 @@ Route::group(['middleware' => ['check_token', 'auth:sanctum']], function () {
     Route::post('update_combo_product_deliverability', [ApiController::class, 'update_combo_product_deliverability']);
     Route::get('get_return_requests', [ApiController::class, 'get_return_requests']);
     Route::put('update_return_requests', [ApiController::class, 'update_return_requests']);
+    Route::post('v1/ai/magic-product-fill', [\App\Http\Controllers\API\AIAssistantController::class, 'magicProductFill'])
+        ->middleware('throttle:ai_assistant');
 });

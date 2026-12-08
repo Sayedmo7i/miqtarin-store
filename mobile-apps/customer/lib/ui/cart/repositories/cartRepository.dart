@@ -209,9 +209,22 @@ class CartRepository {
     }
   }
 
-  Future<({int orderId, double finalTotal, double walletBalance})> placeOrder({
-    required Map<String, dynamic> params,
-  }) async {
+  Future<
+    ({
+      int orderId,
+      double finalTotal,
+      double walletBalance,
+      String? redirectUrl,
+      Map<String, String> checkoutUrls,
+      bool isSplitOrder,
+      String? splitGroupId,
+      String? splitNotice,
+      List<int> orderIds,
+      String? paymentMethod,
+      double depositAmount,
+      double remainingCodAmount,
+    })
+  > placeOrder({required Map<String, dynamic> params}) async {
     try {
       final result = await Api.post(
         body: params,
@@ -219,10 +232,64 @@ class CartRepository {
         useAuthToken: true,
       );
 
+      double walletBalance = 0.0;
+      if (result['balance'] is List && (result['balance'] as List).isNotEmpty) {
+        final first = (result['balance'] as List).first;
+        if (first is Map && first['balance'] != null) {
+          walletBalance = double.tryParse(first['balance'].toString()) ?? 0.0;
+        }
+      } else if (result['balance'] != null && result['balance'] is! List) {
+        walletBalance = double.tryParse(result['balance'].toString()) ?? 0.0;
+      }
+
+      final Map<String, String> checkoutUrls = {};
+      if (result['checkout_urls'] is Map) {
+        (result['checkout_urls'] as Map).forEach((k, v) {
+          final url = v?.toString() ?? '';
+          if (url.isNotEmpty) {
+            checkoutUrls[k.toString()] = url;
+          }
+        });
+      }
+
+      final List<int> orderIds = [];
+      if (result['order_ids'] is List) {
+        for (final id in (result['order_ids'] as List)) {
+          final parsed = int.tryParse(id.toString());
+          if (parsed != null && parsed > 0) orderIds.add(parsed);
+        }
+      }
+
+      final primaryOrderId =
+          int.tryParse((result['order_id'] ?? '').toString()) ??
+          (orderIds.isNotEmpty ? orderIds.first : 0);
+
+      final isSplit =
+          result['is_split_order'] == true ||
+          result['is_split_order'] == 1 ||
+          result['is_split_order']?.toString() == 'true' ||
+          orderIds.length > 1;
+
       return (
-        orderId: int.parse(result['order_id'].toString()),
-        finalTotal: double.parse(result['final_total'].toString()),
-        walletBalance: double.parse(result['balance'][0]['balance'].toString()),
+        orderId: primaryOrderId,
+        finalTotal:
+            double.tryParse((result['final_total'] ?? 0).toString()) ?? 0.0,
+        walletBalance: walletBalance,
+        redirectUrl: (result['redirect_url'] ?? result['checkout_url'])
+            ?.toString(),
+        checkoutUrls: checkoutUrls,
+        isSplitOrder: isSplit,
+        splitGroupId: result['split_group_id']?.toString(),
+        splitNotice: result['split_notice']?.toString(),
+        orderIds: orderIds.isNotEmpty
+            ? orderIds
+            : (primaryOrderId > 0 ? [primaryOrderId] : <int>[]),
+        paymentMethod: result['payment_method']?.toString(),
+        depositAmount:
+            double.tryParse((result['deposit_amount'] ?? 0).toString()) ?? 0.0,
+        remainingCodAmount:
+            double.tryParse((result['remaining_cod_amount'] ?? 0).toString()) ??
+            0.0,
       );
     } catch (e) {
       if (e is ApiException) {

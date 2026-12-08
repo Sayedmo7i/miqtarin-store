@@ -1,3 +1,4 @@
+import 'package:eshop_plus/screens/ai_assistant/ai_assistant_screen.dart';
 import 'package:eshop_plus/ui/auth/screens/createAccountScreen.dart';
 import 'package:eshop_plus/ui/blog/screens/blogDetailScreen.dart';
 import 'package:eshop_plus/ui/blog/screens/blogListScreen.dart';
@@ -29,6 +30,8 @@ import 'package:eshop_plus/ui/profile/editProfileScreen.dart';
 import 'package:eshop_plus/ui/favorites/screens/favoriteScreen.dart';
 import 'package:eshop_plus/ui/profile/orders/screens/myOrderScreen.dart';
 import 'package:eshop_plus/ui/profile/transaction/screens/addMoneyScreen.dart';
+import 'package:eshop_plus/screens/checkout/payment_tabby_screen.dart';
+import 'package:eshop_plus/screens/checkout/payment_tamara_screen.dart';
 import 'package:eshop_plus/ui/profile/transaction/widgets/paypalWebviewScreen.dart';
 import 'package:eshop_plus/ui/profile/transaction/widgets/paystackWebviewScreen.dart';
 import 'package:eshop_plus/ui/search/screens/searchScreen.dart';
@@ -54,6 +57,7 @@ import '../../ui/profile/settings/screens/settingScreen.dart';
 import '../../ui/profile/termsAndPolicyScreen.dart';
 import '../../ui/profile/transaction/screens/transactionScreen.dart';
 import '../../ui/profile/transaction/screens/walletScreen.dart';
+import '../../screens/orders/tracking_screen.dart';
 
 class Routes {
   static String mainScreen = "/main";
@@ -84,6 +88,7 @@ class Routes {
   static String mapScreen = "/map";
   static String promoCodeScreen = "/promoCode";
   static String orderDetailsScreen = "/orderDetails";
+  static String bostaTrackingScreen = "/bostaTracking";
   static String productDetailsScreen = "/productDetails";
   static String favoriteScreen = "/favorite";
   static String addMoneyScreen = "/addMoney";
@@ -92,6 +97,8 @@ class Routes {
   static String userListScreen = "/userList";
   static String paypalWebviewScreen = "/paypalWebview";
   static String paystackWebviewScreen = "/paystackWebview";
+  static String paymentTabbyScreen = "/paymentTabby";
+  static String paymentTamaraScreen = "/paymentTamara";
   static String categoryScreen = "/category";
   static String subCategoryScreen = "/subCategory";
   static String notificationScreen = "/notification";
@@ -110,6 +117,7 @@ class Routes {
   static String chatScreen = "/chat";
   static String blogListScreen = "/blogList";
   static String blogDetailScreen = "/blogDetail";
+  static String aiAssistantScreen = "/aiAssistant";
 
   static String currentRoute = splashScreen;
   static String previousRoute = splashScreen;
@@ -192,6 +200,10 @@ class Routes {
       page: () => OrderDetailScreen.getRouteInstance(),
     ),
     GetPage(
+      name: bostaTrackingScreen,
+      page: () => BostaTrackingScreen.getRouteInstance(),
+    ),
+    GetPage(
       name: productDetailsScreen,
       page: () => ProductDetailsScreen.getRouteInstance(),
     ),
@@ -222,6 +234,14 @@ class Routes {
     GetPage(
       name: paystackWebviewScreen,
       page: () => PaystackWebViewScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: paymentTabbyScreen,
+      page: () => PaymentTabbyScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: paymentTamaraScreen,
+      page: () => PaymentTamaraScreen.getRouteInstance(),
     ),
     GetPage(
       name: categoryScreen,
@@ -285,6 +305,10 @@ class Routes {
     GetPage(
       name: blogDetailScreen,
       page: () => BlogDetailScreen.getRouteInstance(),
+    ),
+    GetPage(
+      name: aiAssistantScreen,
+      page: () => AiAssistantScreen.getRouteInstance(),
     ),
   ];
 }

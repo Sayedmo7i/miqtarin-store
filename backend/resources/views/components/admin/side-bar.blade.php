@@ -24,8 +24,8 @@
 
             // Active Section Flags
             $isDashboardActive = Request::is('admin/home') || Request::is('admin/home/*');
-            $isStoresActive = Request::is('admin/stores') || Request::is('admin/stores/*') || Request::is('admin/store/custom_fields*');
-            $isOrdersActive = Request::is('admin/orders') || Request::is('admin/orders*') || Request::is('admin/order_items*');
+            $isStoresActive = Request::is('admin/stores') || Request::is('admin/stores/*') || Request::is('admin/store/custom_fields*') || Request::is('admin/regions*');
+            $isOrdersActive = Request::is('admin/orders') || Request::is('admin/orders*') || Request::is('admin/order_items*') || Request::is('admin/shipping/bosta*') || Request::is('admin/fulfillment/flextock*');
             $isCategoriesActive = Request::is('admin/categories') || Request::is('admin/categories/*') || Request::is('categories/bulk_upload');
             $isManageActive = $isOrdersActive || $isCategoriesActive || Request::is('admin/manage_stock*') || Request::is('admin/manage_combo_stock*');
             $isBrandActive = Request::is('admin/brands') || Request::is('admin/brands/*');
@@ -50,7 +50,7 @@
             $isNotifActive = Request::is('admin/send_notification*') || Request::is('admin/send_seller_notification*') || Request::is('admin/seller_email_notification*');
             $isCustomMsgActive = Request::is('admin/custom_message*');
             $isLocationActive = Request::is('admin/area/*') || Request::is('admin/pickup_location*') || Request::is('admin/zones*');
-            $isSysSettingsActive = Request::is('admin/settings') || Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*');
+            $isSysSettingsActive = Request::is('admin/settings') || Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*') || Request::is('admin/ai/assistant-settings*');
             $isWebSettingsActive = Request::is('admin/web_settings*');
             $isSeoActive = Request::is('admin/seo*');
             $isSysUsersActive = Request::is('admin/system_users*') || Request::is('admin/manage_system_users*');
@@ -128,6 +128,12 @@
                                 <span class="nav-link-text">{{ labels('admin_labels.custom_fields', 'Custom Fields') }}</span>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/regions*') ? 'active' : '' }}"
+                                href="{{ route('admin.regions.index') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.store_regions', 'Store Regions') }}</span>
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </li>
@@ -170,6 +176,16 @@
                                         <li class="nav-item {{ Request::is('admin/orders/order_tracking') ? 'active' : '' }}">
                                             <a class="nav-link {{ Request::is('admin/orders/order_tracking') ? 'active' : '' }}" href="{{ route('admin.orders.order_tracking') }}">
                                                 <span class="nav-link-text">{{ labels('admin_labels.order_tracking', 'Order Tracking') }}</span>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item {{ Request::is('admin/shipping/bosta*') ? 'active' : '' }}">
+                                            <a class="nav-link {{ Request::is('admin/shipping/bosta*') ? 'active' : '' }}" href="{{ route('admin.shipping.bosta.index') }}">
+                                                <span class="nav-link-text">{{ labels('admin_labels.bosta_shipments', 'Bosta Shipments') }}</span>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item {{ Request::is('admin/fulfillment/flextock*') ? 'active' : '' }}">
+                                            <a class="nav-link {{ Request::is('admin/fulfillment/flextock*') ? 'active' : '' }}" href="{{ route('admin.fulfillment.flextock.index') }}">
+                                                <span class="nav-link-text">{{ labels('admin_labels.flextock_fulfillment', 'Flextock Fulfillment') }}</span>
                                             </a>
                                         </li>
                                     </ul>
@@ -982,9 +998,27 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/settings/payment_settings*') ? 'active' : '' }}"
+                                href="{{ route('payment_settings') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.payment_settings', 'Payment Methods') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/payment/manual_methods*') ? 'active' : '' }}"
+                                href="{{ route('admin.manual_payment_methods.index') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.manual_payment_methods', 'Manual Payment Methods') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link {{ Request::is('admin/settings/ai_setting*') || Request::is('settings/ai_settings*') ? 'active' : '' }}"
                                 href="{{ route('ai_settings') }}">
                                 <span class="nav-link-text">{{ labels('admin_labels.ai_setting', 'AI Setting') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ Request::is('admin/ai/assistant-settings*') ? 'active' : '' }}"
+                                href="{{ route('admin.ai.assistant_settings') }}">
+                                <span class="nav-link-text">{{ labels('admin_labels.ai_assistant_settings', 'إعدادات المساعد الذكي') }}</span>
                             </a>
                         </li>
                     </ul>

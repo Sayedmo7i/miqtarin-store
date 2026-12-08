@@ -427,6 +427,21 @@ class ProductController extends Controller
         } else {
             $data['is_in_affiliate'] = '0';
         }
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'shipping_class')) {
+            $allowedShippingClasses = ['standard', 'express', 'heavy', 'free'];
+            $shippingClass = (string) ($request->shipping_class ?? 'standard');
+            $product_data['shipping_class'] = in_array($shippingClass, $allowedShippingClasses, true) ? $shippingClass : 'standard';
+            $product_data['return_window_days'] = ($request->return_window_days !== null && $request->return_window_days !== '')
+                ? max(0, min(365, (int) $request->return_window_days))
+                : null;
+            $product_data['return_conditions'] = $request->return_conditions !== null ? trim((string) $request->return_conditions) : null;
+            $product_data['cancellation_policy'] = $request->cancellation_policy !== null ? trim((string) $request->cancellation_policy) : null;
+            $product_data['allow_deposit'] = ($request->allow_deposit == '1' || $request->allow_deposit === 'on' || $request->allow_deposit === true) ? 1 : 0;
+            $product_data['deposit_percentage'] = ($request->deposit_percentage !== null && $request->deposit_percentage !== '')
+                ? max(0, min(100, (float) $request->deposit_percentage))
+                : null;
+        }
         if (isset($request->download_allowed) && $request->download_allowed != "" && ($request->download_allowed == "on" || $request->download_allowed == '1')) {
             $product_data['download_allowed'] = '1';
             $product_data['download_type'] = $download_type;
@@ -448,6 +463,11 @@ class ProductController extends Controller
         } else {
             $product_data['is_prices_inclusive_tax'] = '0';
         }
+        if (isset($request->fulfilled_by_flextock) && $request->fulfilled_by_flextock != "" && ($request->fulfilled_by_flextock == "on" || $request->fulfilled_by_flextock == '1')) {
+            $product_data['fulfilled_by_flextock'] = 1;
+        } else {
+            $product_data['fulfilled_by_flextock'] = 0;
+        }
         $product_data['store_id'] = $store_id;
 
         $variant_images = (!empty($request->variant_images) && isset($request->variant_images)) ? $request->variant_images : [];
@@ -455,6 +475,17 @@ class ProductController extends Controller
         $product_data['other_images'] = json_encode($request->other_images, 1);
 
         $product = Product::create($product_data);
+
+        if (!empty($product_data['fulfilled_by_flextock']) && $product) {
+            try {
+                $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                if ($flextockService->isConfigured()) {
+                    $flextockService->syncInventory($product);
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Flextock inventory sync skipped on seller product store', ['product_id' => $product->id, 'error' => $e->getMessage()]);
+            }
+        }
 
 
         if ($request->has('custom_fields')) {
@@ -1333,6 +1364,21 @@ class ProductController extends Controller
             } else {
                 $product_data['is_in_affiliate'] = '0';
             }
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'shipping_class')) {
+                $allowedShippingClasses = ['standard', 'express', 'heavy', 'free'];
+                $shippingClass = (string) ($request->shipping_class ?? 'standard');
+                $product_data['shipping_class'] = in_array($shippingClass, $allowedShippingClasses, true) ? $shippingClass : 'standard';
+                $product_data['return_window_days'] = ($request->return_window_days !== null && $request->return_window_days !== '')
+                    ? max(0, min(365, (int) $request->return_window_days))
+                    : null;
+                $product_data['return_conditions'] = $request->return_conditions !== null ? trim((string) $request->return_conditions) : null;
+                $product_data['cancellation_policy'] = $request->cancellation_policy !== null ? trim((string) $request->cancellation_policy) : null;
+                $product_data['allow_deposit'] = ($request->allow_deposit == '1' || $request->allow_deposit === 'on' || $request->allow_deposit === true) ? 1 : 0;
+                $product_data['deposit_percentage'] = ($request->deposit_percentage !== null && $request->deposit_percentage !== '')
+                    ? max(0, min(100, (float) $request->deposit_percentage))
+                    : null;
+            }
             if (isset($request->download_allowed) && $request->download_allowed != "" && ($request->download_allowed == "on" || $request->download_allowed == '1')) {
                 $product_data['download_allowed'] = '1';
                 $product_data['download_type'] = $download_type;
@@ -1354,6 +1400,11 @@ class ProductController extends Controller
             } else {
                 $product_data['is_prices_inclusive_tax'] = '0';
             }
+            if (isset($request->fulfilled_by_flextock) && $request->fulfilled_by_flextock != "" && ($request->fulfilled_by_flextock == "on" || $request->fulfilled_by_flextock == '1')) {
+                $product_data['fulfilled_by_flextock'] = 1;
+            } else {
+                $product_data['fulfilled_by_flextock'] = 0;
+            }
             $product_data['store_id'] = $store_id;
 
             $variant_images = (!empty($request->variant_images) && isset($request->variant_images)) ? $request->variant_images : [];
@@ -1361,6 +1412,18 @@ class ProductController extends Controller
             $product_data['other_images'] = json_encode($request->other_images, 1);
 
             $product = Product::where('id', $data)->update($product_data);
+
+            if (!empty($product_data['fulfilled_by_flextock'])) {
+                try {
+                    $updatedProduct = Product::find($data);
+                    $flextockService = app(\App\Services\Fulfillment\FlextockService::class);
+                    if ($updatedProduct && $flextockService->isConfigured()) {
+                        $flextockService->syncInventory($updatedProduct);
+                    }
+                } catch (\Throwable $e) {
+                    \Log::warning('Flextock inventory sync skipped on seller product update', ['product_id' => $data, 'error' => $e->getMessage()]);
+                }
+            }
 
 
             // Step 4: Insert/Update new or existing fields

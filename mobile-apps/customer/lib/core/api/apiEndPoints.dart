@@ -101,9 +101,23 @@ class ApiURL {
   static String sendMessageApi = '${databaseUrl}send_message';
   static String sendBankTransferProofApi =
       '${databaseUrl}send_bank_transfer_proof';
+  static String getManualPaymentMethods =
+      '${databaseUrl}get_manual_payment_methods';
+  static String tabbyInitiate = '${databaseUrl}tabby/initiate';
+  static String tamaraInitiate = '${databaseUrl}tamara/initiate';
+  static String sendManualPaymentProof =
+      '${databaseUrl}send_manual_payment_proof';
   static String getBlogs = "${databaseUrl}get_blogs";
   static String getBlogDetails = "${databaseUrl}get_blog_details";
   static String getBlogCategories = "${databaseUrl}get_blog_categories";
+  static String getRegions = "${databaseUrl}regions";
+  static String selectRegion = "${databaseUrl}regions/select";
+  static String trackBostaOrder = "${databaseUrl}bosta/track_order";
+
+  // AI Shopping Assistant
+  static String aiChat = "${databaseUrl}v1/ai/chat";
+  static String aiHistory = "${databaseUrl}v1/ai/history";
+  static String aiClear = "${databaseUrl}v1/ai/clear";
 
   ///=====*** form keys=====
   static String idApiKey = 'id';
@@ -211,6 +225,13 @@ class ApiURL {
   static String affiliateReferencesApiKey = 'affiliate_reference';
   static String blogIdApiKey = 'blog_id';
   static String shippingOptionApiKey = 'shipping_option';
+  static String depositGatewayApiKey = 'deposit_gateway';
+  static String paymentReferenceNumberApiKey = 'payment_reference_number';
+  static String paymentReceiptApiKey = 'payment_receipt';
+  static String manualPaymentMethodIdApiKey = 'manual_payment_method_id';
+  static String splitPaymentMethodsApiKey = 'split_payment_methods';
+  static String splitDepositGatewaysApiKey = 'split_deposit_gateways';
+  static String splitPaymentReferencesApiKey = 'split_payment_references';
 
   //API response keys
   static String messageKey = 'message';

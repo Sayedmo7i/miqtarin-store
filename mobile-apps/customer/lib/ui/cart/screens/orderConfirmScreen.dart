@@ -18,15 +18,40 @@ import 'package:lottie/lottie.dart';
 class OrderConfirmScreen extends StatefulWidget {
   final String orderId;
   final int storeId;
+  final bool isSplitOrder;
+  final String? splitGroupId;
+  final String? splitNotice;
+  final List<int> orderIds;
+
   const OrderConfirmScreen({
     Key? key,
     required this.orderId,
     required this.storeId,
+    this.isSplitOrder = false,
+    this.splitGroupId,
+    this.splitNotice,
+    this.orderIds = const [],
   }) : super(key: key);
-  static Widget getRouteInstance() => OrderConfirmScreen(
-    orderId: Get.arguments['orderId'].toString(),
-    storeId: Get.arguments['storeId']!,
-  );
+
+  static Widget getRouteInstance() {
+    final args = (Get.arguments as Map<String, dynamic>?) ?? {};
+    final rawIds = args['orderIds'];
+    final parsedIds = rawIds is List
+        ? rawIds
+            .map((e) => int.tryParse(e.toString()))
+            .whereType<int>()
+            .toList()
+        : <int>[];
+    return OrderConfirmScreen(
+      orderId: (args['orderId'] ?? (parsedIds.isNotEmpty ? parsedIds.first : ''))
+          .toString(),
+      storeId: (args['storeId'] as int?) ?? 1,
+      isSplitOrder: args['isSplitOrder'] == true || parsedIds.length > 1,
+      splitGroupId: args['splitGroupId']?.toString(),
+      splitNotice: args['splitNotice']?.toString(),
+      orderIds: parsedIds,
+    );
+  }
 
   @override
   State<OrderConfirmScreen> createState() => _OrderConfirmScreenState();
@@ -38,8 +63,20 @@ class _OrderConfirmScreenState extends State<OrderConfirmScreen> {
     super.initState();
   }
 
+  int get _primaryOrderId =>
+      widget.orderIds.isNotEmpty
+          ? widget.orderIds.first
+          : (int.tryParse(widget.orderId) ?? 0);
+
   @override
   Widget build(BuildContext context) {
+    final langs = context.read<SettingsAndLanguagesCubit>();
+    final hasMultipleOrders =
+        widget.isSplitOrder || widget.orderIds.length > 1;
+    final idsDisplay = widget.orderIds.isNotEmpty
+        ? widget.orderIds.map((id) => '#$id').join(', ')
+        : widget.orderId;
+
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -59,22 +96,40 @@ class _OrderConfirmScreenState extends State<OrderConfirmScreen> {
                 ),
                 const SizedBox(height: 24),
                 CustomTextContainer(
-                  textKey: orderConfirmedKey,
+                  textKey: hasMultipleOrders
+                      ? splitOrdersCreatedKey
+                      : orderConfirmedKey,
                   style: Theme.of(context).textTheme.titleLarge!.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 DesignConfig.smallHeightSizedBox,
                 CustomTextContainer(
-                  textKey: yourOrderWillDeliveredSoonKey,
+                  textKey:
+                      (widget.splitNotice != null &&
+                              widget.splitNotice!.trim().isNotEmpty)
+                          ? widget.splitNotice!
+                          : yourOrderWillDeliveredSoonKey,
                   style: Theme.of(context).textTheme.bodyLarge,
                   textAlign: .center,
                 ),
                 DesignConfig.defaultHeightSizedBox,
+                if (widget.splitGroupId != null &&
+                    widget.splitGroupId!.trim().isNotEmpty) ...[
+                  CustomTextContainer(
+                    textKey:
+                        '${langs.getTranslatedValue(labelKey: splitGroupIdKey)} : ${widget.splitGroupId}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 CustomTextContainer(
                   textKey:
-                      '${context.read<SettingsAndLanguagesCubit>().getTranslatedValue(labelKey: orderIDKey)} : ${widget.orderId}',
+                      '${langs.getTranslatedValue(labelKey: orderIDKey)} : $idsDisplay',
                   style: Theme.of(context).textTheme.bodyLarge,
+                  textAlign: .center,
                 ),
                 const SizedBox(height: 24),
                 CustomRoundedButton(
@@ -85,8 +140,8 @@ class _OrderConfirmScreenState extends State<OrderConfirmScreen> {
                     context,
                     Routes.orderDetailsScreen,
                     arguments: {
-                      'order': Order(id: int.parse(widget.orderId)),
-                      'orderId': int.parse(widget.orderId),
+                      'order': Order(id: _primaryOrderId),
+                      'orderId': _primaryOrderId,
                       'storeId': widget.storeId,
                     },
                     replacePrevious: true,
