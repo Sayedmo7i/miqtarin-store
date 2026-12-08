@@ -55,7 +55,7 @@ class SettingController extends Controller
 
         $timezone = app(SettingService::class)->timezoneList();
 
-        $supported_locales_list = config('eshop_pro.supported_locales_list');
+        $supported_locales_list = config('muqtarin.supported_locales_list');
 
         $settings = app(SettingService::class)->getSettings('system_settings', true);
         $settings = json_decode($settings, true);

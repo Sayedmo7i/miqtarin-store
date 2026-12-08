@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StoreRegion extends Model
@@ -14,6 +15,7 @@ class StoreRegion extends Model
     protected $table = 'store_regions';
 
     protected $fillable = [
+        'store_id',
         'name_ar',
         'name_en',
         'country_code',
@@ -31,6 +33,7 @@ class StoreRegion extends Model
     ];
 
     protected $casts = [
+        'store_id' => 'integer',
         'exchange_rate' => 'float',
         'is_active' => 'boolean',
         'is_digital_only' => 'boolean',
@@ -45,6 +48,11 @@ class StoreRegion extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'store_id');
     }
 
     public function productSettings(): HasMany
@@ -96,6 +104,7 @@ class StoreRegion extends Model
     {
         return [
             'id' => $this->id,
+            'store_id' => $this->store_id ? (int) $this->store_id : null,
             'name_ar' => $this->name_ar,
             'name_en' => $this->name_en,
             'name' => $this->getLocalizedName($locale),

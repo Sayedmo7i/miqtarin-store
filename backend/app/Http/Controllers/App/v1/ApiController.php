@@ -895,9 +895,9 @@ Defined Methods:-
                         $general_settings['system_settings'][0]['on_boarding_video'] = $onboarding_videos;
 
                         // Add deep link scheme for mobile app (from database settings)
-                        // Store only the scheme name (e.g., "eshop") in DB
+                        // Store only the scheme name (e.g., "muqtarin") in DB
                         // Mobile app will append "://" on their side
-                        $deepLinkScheme = $general_settings['system_settings'][0]['deep_link_scheme'] ?? 'eshop';
+                        $deepLinkScheme = $general_settings['system_settings'][0]['deep_link_scheme'] ?? 'muqtarin';
                         // Remove "://" if it exists (for backward compatibility)
                         $deepLinkScheme = str_replace('://', '', $deepLinkScheme);
                         // Return only the scheme name
@@ -4879,7 +4879,7 @@ Defined Methods:-
             $offset = $request->input('offset', 0);
             $order = $request->input('order', 'DESC');
             $sort = $request->input('sort', 'id');
-            $data = config('eshop_pro.type');
+            $data = config('muqtarin.type');
 
             $response = $ticketController->getMessages($ticket_id, $user_id, $search, $offset, $limit, $sort, $order, $data, "");
             return response()->json($response);
@@ -6074,7 +6074,7 @@ Defined Methods:-
 
 
         if ($response) {
-            $type = config('eshop_pro.type');
+            $type = config('muqtarin.type');
             $result = $TicketController->getMessages($ticket_id, $user_id, "", "", "1", "id", "DESC", $type, $last_insert_id);
 
             return response()->json([
@@ -9773,7 +9773,7 @@ Defined Methods:-
         // Get deep link scheme from database settings
         $systemSettings = app(SettingService::class)->getSettings('system_settings', true);
         $systemSettings = json_decode($systemSettings, true);
-        $deepLinkScheme = $systemSettings['deep_link_scheme'] ?? 'eshop';
+        $deepLinkScheme = $systemSettings['deep_link_scheme'] ?? 'muqtarin';
         // Remove "://" if it exists (for backward compatibility)
         $deepLinkScheme = str_replace('://', '', $deepLinkScheme);
         // Append "://"

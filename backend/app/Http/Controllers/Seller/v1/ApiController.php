@@ -349,7 +349,7 @@ class ApiController extends Controller
         address_proof: FILE
         national_identity_card: FILE
         store_ids: 1,3
-        store_name: eshop store
+        store_name: muqtarin store
         store_logo: FILE
         authorized_signature: FILE
         store_url: url
