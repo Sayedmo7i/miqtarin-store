@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Gaming Top-Ups &amp; Codes">
+  <title>Gaming Top-Ups &amp; Codes</title>
+  <defs>
+    <linearGradient id="bg-gaming-topups" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(36, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CFFAFE"/>
+    </linearGradient>
+    <radialGradient id="glow-gaming-topups" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-gaming-topups" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0B253A" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-gaming-topups)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-gaming-topups)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#0B253A" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#0B253A" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#06B6D4" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-gaming-topups)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#06B6D4" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#0B253A" stroke-width="1.85"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M6 12.5h4M8 10.5v4"/><circle cx="15.5" cy="11.5" r="0.8"/><circle cx="17.5" cy="13.5" r="0.8"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

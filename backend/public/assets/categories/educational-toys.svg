@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Educational Toys">
+  <title>Educational Toys</title>
+  <defs>
+    <linearGradient id="bg-educational-toys" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(54, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <radialGradient id="glow-educational-toys" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-educational-toys" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#92400E" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-educational-toys)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-educational-toys)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#92400E" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#92400E" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#F59E0B" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-educational-toys)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#F59E0B" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#92400E" stroke-width="1.85"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.8c.7.5 1.2 1.3 1.3 2.2h4.4c.1-.9.6-1.7 1.3-2.2A6 6 0 0 0 12 3Z"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

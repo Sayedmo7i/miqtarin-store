@@ -140,6 +140,11 @@ class MediaService
 {
     $sourceUrl = $this->normalizeImageUrl($image);
 
+    $sourcePath = parse_url($sourceUrl, PHP_URL_PATH) ?? '';
+    if (strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) === 'svg') {
+        return $sourceUrl;
+    }
+
     // If a previously-resized copy exists on disk, return its direct asset URL
     // so Apache serves it as a static file (with the long-lived cache headers
     // from .htaccess) and Laravel is never booted for that image.
@@ -184,6 +189,11 @@ private function normalizeImageUrl($image, $const = 'MEDIA_PATH')
     // If already full URL, just return it
     if (Str::startsWith($image, ['http://', 'https://'])) {
         return $image;
+    }
+
+    $resolved = $this->resolvePublicAssetUrl((string) $image, $const);
+    if ($resolved !== null) {
+        return $resolved;
     }
 
     // Otherwise assume it’s a relative path inside your MEDIA_PATH

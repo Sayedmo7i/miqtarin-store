@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Birds &amp; Aquarium Care">
+  <title>Birds &amp; Aquarium Care</title>
+  <defs>
+    <linearGradient id="bg-birds-fish-care" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(18, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F3E8FF"/>
+    </linearGradient>
+    <radialGradient id="glow-birds-fish-care" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-birds-fish-care" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#581C87" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-birds-fish-care)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-birds-fish-care)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#581C87" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#581C87" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#A855F7" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-birds-fish-care)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#A855F7" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#581C87" stroke-width="1.85"><path d="M19 4C11 4 5 9 5 17v3h3c8 0 13-6 13-14V4h-2Z"/><path d="M5 20 14 11"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

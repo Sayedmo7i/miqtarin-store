@@ -99,8 +99,9 @@ class UserController extends Controller
 
     public function authenticate(Request $request)
     {
-        $loginInput = $request->input('login') ?? $request->input('mobile') ?? $request->input('email') ?? $request->input('username');
+        $loginInput = trim((string) ($request->input('login') ?? $request->input('mobile') ?? $request->input('email') ?? $request->input('username')));
         $password = $request->input('password');
+        $countryCode = (string) ($request->input('country_code') ?? env('DEFAULT_COUNTRY_CODE', '20'));
 
         if (empty($loginInput) || empty($password)) {
             return response()->json([
@@ -110,10 +111,24 @@ class UserController extends Controller
             ], 422);
         }
 
-        $fieldType = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : (is_numeric($loginInput) ? 'mobile' : 'username');
+        $isPhone = \App\Support\PhoneNumberNormalizer::looksLikePhone($loginInput);
+        $fieldType = filter_var($loginInput, FILTER_VALIDATE_EMAIL)
+            ? 'email'
+            : ($isPhone ? 'mobile' : 'username');
 
-        $credentials = [$fieldType => $loginInput, 'password' => $password];
-        $attempt = auth()->attempt($credentials);
+        $attempt = false;
+
+        if ($fieldType === 'mobile') {
+            $parsed = \App\Support\PhoneNumberNormalizer::parse($loginInput, $countryCode);
+            foreach ($parsed['candidates'] as $candidate) {
+                if (auth()->attempt(['mobile' => $candidate, 'password' => $password])) {
+                    $attempt = true;
+                    break;
+                }
+            }
+        } else {
+            $attempt = auth()->attempt([$fieldType => $loginInput, 'password' => $password]);
+        }
 
         if (!$attempt) {
             if ($fieldType !== 'email') {

@@ -1,0 +1,75 @@
+name: CD Deploy to Production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to deploy"
+        required: false
+        default: "main"
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy MUQTARIN Store
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployment secrets are configured
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -z "${VPS_HOST}" ] || [ -z "${VPS_USER}" ] || [ -z "${VPS_SSH_KEY}" ]; then
+            echo "::warning::Deployment secrets (VPS_HOST, VPS_USER, VPS_SSH_KEY) are not configured yet. Skipping remote deploy."
+            echo "SKIP_DEPLOY=true" >> "${GITHUB_ENV}"
+          else
+            echo "SKIP_DEPLOY=false" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Configure SSH deploy key
+        if: env.SKIP_DEPLOY == 'false'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${VPS_SSH_KEY}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          PORT="${VPS_PORT:-22}"
+          ssh-keyscan -p "${PORT}" -H "${VPS_HOST}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Run remote deployment script
+        if: env.SKIP_DEPLOY == 'false'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+          TARGET_BRANCH: ${{ github.event.inputs.branch || 'main' }}
+        run: |
+          PORT="${VPS_PORT:-22}"
+          DEPLOY_DIR="${VPS_DEPLOY_PATH:-/www/wwwroot/store.muqtaren.com}"
+          ssh -i ~/.ssh/id_deploy -p "${PORT}" -o StrictHostKeyChecking=accept-new "${VPS_USER}@${VPS_HOST}" \
+            "DEPLOY_PATH='${DEPLOY_DIR}' DEPLOY_BRANCH='${TARGET_BRANCH}' bash -lc 'cd \"\$DEPLOY_PATH\" && git fetch --prune origin \"\$DEPLOY_BRANCH\" && git checkout -f \"\$DEPLOY_BRANCH\" && git reset --hard \"origin/\$DEPLOY_BRANCH\" && bash scripts/deploy-server.sh'"
+
+      - name: Smoke check live storefront
+        if: env.SKIP_DEPLOY == 'false'
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          URL="${SITE_URL:-https://store.muqtaren.com}"
+          HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 "${URL}" || echo "000")
+          echo "Live smoke check (${URL}): HTTP ${HTTP_CODE}"
+          if [ "${HTTP_CODE}" -lt 200 ] || [ "${HTTP_CODE}" -ge 400 ]; then
+            echo "::error::Smoke check failed with HTTP ${HTTP_CODE}"
+            exit 1
+          fi

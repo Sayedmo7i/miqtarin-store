@@ -3,161 +3,128 @@
 namespace App\Livewire\RegisterAndLogin;
 
 use App\Models\User;
-use Livewire\Component;
+use App\Services\MailService;
+use App\Services\RegionService;
+use App\Services\SettingService;
+use App\Support\PhoneNumberNormalizer;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
-use App\Services\MailService;
+use Livewire\Component;
+
 class Login extends Component
 {
     public $mobile = "";
+    public $country_code = "20";
     public $password = "";
 
-    public function mount(){
-        $this->mobile = (config('constants.ALLOW_MODIFICATION') == 0) ? "9876543210" : "";
+    public function mount()
+    {
+        $this->country_code = $this->resolveDefaultDialCode();
+        $this->mobile = (config('constants.ALLOW_MODIFICATION') == 0) ? "01000000000" : "";
         $this->password = (config('constants.ALLOW_MODIFICATION') == 0) ? "12345678" : "";
     }
-    /**
-     * Convert numeric country code to ISO country code
-     */
-    private function getIsoCountryCode($numericCode)
+
+    private function resolveDefaultDialCode(): string
     {
-        $countryCodeMap = [
-            '91' => 'in',  // India
-            '1' => 'us',   // United States
-            '44' => 'gb',  // United Kingdom
-            '20' => 'eg',  // Egypt
-            '971' => 'ae', // UAE
-            '966' => 'sa', // Saudi Arabia
-            '92' => 'pk',  // Pakistan
-            '880' => 'bd', // Bangladesh
-            '94' => 'lk',  // Sri Lanka
-            '977' => 'np', // Nepal
-        ];
-        
-        return $countryCodeMap[$numericCode] ?? 'in'; // Default to India
+        try {
+            $region = app(RegionService::class)->current();
+            if ($region && in_array(strtoupper((string) $region->country_code), ['EG', 'SA'], true)) {
+                return PhoneNumberNormalizer::defaultDialCodeForRegion($region->country_code);
+            }
+        } catch (\Throwable) {
+        }
+
+        try {
+            $system_settings = app(SettingService::class)->getSettings('system_settings', true);
+            $decoded = is_string($system_settings) ? json_decode($system_settings, true) : (array) $system_settings;
+            if (! empty($decoded['country_code'])) {
+                return ltrim((string) $decoded['country_code'], '+');
+            }
+        } catch (\Throwable) {
+        }
+
+        return ltrim((string) env('DEFAULT_COUNTRY_CODE', '20'), '+') ?: '20';
     }
 
     public function render()
     {
-        $system_settings = app(\App\Services\SettingService::class)->getSettings('system_settings', true);
-        $system_settings = json_decode($system_settings, true);
-        
-        // Get country code from system settings (defaults to 91 for India)
-        $numericCountryCode = $system_settings['country_code'] ?? '91';
-        $defaultCountry = $this->getIsoCountryCode($numericCountryCode);
-        
+        $system_settings = app(SettingService::class)->getSettings('system_settings', true);
+        $system_settings = json_decode((string) $system_settings, true) ?: [];
+
+        $defaultDialCode = $this->country_code ?: $this->resolveDefaultDialCode();
+        $defaultCountry = PhoneNumberNormalizer::isoFromDialCode($defaultDialCode, 'eg');
+
         return view('livewire.' . config('constants.theme') . '.register-and-login.login', [
             'system_settings' => $system_settings,
-            'default_country' => $defaultCountry
+            'default_country' => $defaultCountry,
+            'default_dial_code' => $defaultDialCode,
+            'country_list' => PhoneNumberNormalizer::countries(),
         ])->title("Sign In |");
     }
-    // public function login(Request $request)
-    // {
-    //     $validator = Validator::make([
-    //         'mobile' => $this->mobile,
-    //         'password' => $this->password,
-    //     ],[
-    //         'mobile' => ['required', Rule::exists('users', 'mobile')],
-    //         'password' => 'required'
-    //     ],[
-    //         'mobile.exists' => 'Mobile Number is Not Registered'
-    //     ]);
 
-    //     if ($validator->fails()) {
-    //         $errors = $validator->errors();
-    //         $this->dispatch('validationErrorshow',['data' => $errors]);
-    //         return;
-    //     }
-
-
-    //     $user = User::where('mobile', $this->password)->first();
-    //     $device = $request->header('sec-ch-ua-platform');
-    //     $date = new \DateTime();
-    //     $currentDateTime = $date->format('Y-m-d H:i:s');
-    //     $timeZone = $date->getTimezone()->getName();
-    //     $data = [
-    //         'device' => $device,
-    //         'currentDateTime' => $currentDateTime,
-    //         'timeZone' => $timeZone
-    //     ];
-    //     $validate['mobile'] = $this->mobile;
-    //     $validate['password'] = $this->password;
-    //     if (Auth::attempt($validate)) {
-    //         try {
-    //             sendMailTemplate(to: $user['email'], template_key: "user_login", data: [
-    //                 "username" => $user['username'],
-    //                 "device" => $data['device'],
-    //                 "currentDateTime" => $data['currentDateTime'],
-    //                 "timeZone" => $data['timeZone']
-    //             ]);
-    //         } catch (\Throwable $th) {}
-    //         $this->dispatch('showSuccess','User Loggedin Successfully');
-    //         return redirect('/');
-    //     }
-    //     return $this->dispatch('showError','Invalid Credentials');
-    // }
     public function login(Request $request)
-{
-    $validator = Validator::make([
-        'mobile' => $this->mobile,
-        'password' => $this->password,
-    ], [
-        'mobile' => ['required', Rule::exists('users', 'mobile')],
-        'password' => 'required'
-    ], [
-        'mobile.exists' => 'Mobile Number is Not Registered'
-    ]);
+    {
+        $validator = Validator::make([
+            'mobile' => $this->mobile,
+            'password' => $this->password,
+        ], [
+            'mobile' => ['required', 'string'],
+            'password' => ['required', 'string'],
+        ]);
 
-    if ($validator->fails()) {
-        $errors = $validator->errors();
-        $this->dispatch('validationErrorshow', ['data' => $errors]);
-        return;
-    }
+        if ($validator->fails()) {
+            $this->dispatch('validationErrorshow', ['data' => $validator->errors()]);
 
-    $user = User::where('mobile', $this->mobile)->first(); // <-- fixed: was $this->password
-
-    if (!$user) {
-        return $this->dispatch('showError', 'User not found.');
-    }
-
-    if ($user->active != 1) {
-        return $this->dispatch('showError', 'Your account has been deactivated.');
-    }
-
-    $device = $request->header('sec-ch-ua-platform');
-    $date = new \DateTime();
-    $currentDateTime = $date->format('Y-m-d H:i:s');
-    $timeZone = $date->getTimezone()->getName();
-    $data = [
-        'device' => $device,
-        'currentDateTime' => $currentDateTime,
-        'timeZone' => $timeZone
-    ];
-
-    $validate = [
-        'mobile' => $this->mobile,
-        'password' => $this->password
-    ];
-
-    if (Auth::attempt($validate)) {
-        try {
-                app(MailService::class)->sendMailTemplate(to: $user['email'], template_key: "user_login", data: [
-                "username" => $user['username'],
-                "device" => $data['device'],
-                "currentDateTime" => $data['currentDateTime'],
-                "timeZone" => $data['timeZone']
-            ]);
-        } catch (\Throwable $th) {
-            // optional: log the error
+            return;
         }
 
-        $this->dispatch('showSuccess', 'User Logged in Successfully');
-        return redirect('/');
+        $parsed = PhoneNumberNormalizer::parse((string) $this->mobile, (string) $this->country_code);
+        $this->country_code = $parsed['dial_code'];
+
+        $candidates = $parsed['candidates'];
+        $user = $candidates !== []
+            ? User::whereIn('mobile', $candidates)->first()
+            : null;
+
+        if (! $user) {
+            $errors = Validator::make([], [])->errors();
+            $errors->add('mobile', labels('front_messages.mobile_not_registered', 'Mobile Number is Not Registered'));
+            $this->dispatch('validationErrorshow', ['data' => $errors]);
+
+            return;
+        }
+
+        if ($user->active != 1) {
+            return $this->dispatch('showError', labels('front_messages.account_deactivated', 'Your account has been deactivated.'));
+        }
+
+        $device = $request->header('sec-ch-ua-platform');
+        $date = new \DateTime();
+        $currentDateTime = $date->format('Y-m-d H:i:s');
+        $timeZone = $date->getTimezone()->getName();
+
+        $validate = [
+            'mobile' => $user->mobile,
+            'password' => $this->password,
+        ];
+
+        if (Auth::attempt($validate)) {
+            try {
+                app(MailService::class)->sendMailTemplate(to: $user['email'], template_key: "user_login", data: [
+                    "username" => $user['username'],
+                    "device" => $device,
+                    "currentDateTime" => $currentDateTime,
+                    "timeZone" => $timeZone,
+                ]);
+            } catch (\Throwable $th) {
+            }
+
+            $this->dispatch('showSuccess', labels('front_messages.user_logged_in_successfully', 'User Logged in Successfully'));
+
+            return redirect('/');
+        }
+
+        return $this->dispatch('showError', labels('front_messages.invalid_credentials', 'Invalid Credentials'));
     }
-
-    return $this->dispatch('showError', 'Invalid Credentials');
-}
-
 }

@@ -1,8 +1,11 @@
 <?php
 
+$isDemoMode = filter_var(env('DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN);
+
 return [
-    'DEMO' => '1',
+    'DEMO' => $isDemoMode ? '1' : '0',
     'DEMO_ERROR' => "This Operation is not allowed in DEMO Mode",
+    'LICENSE_BYPASS' => filter_var(env('LICENSE_BYPASS', true), FILTER_VALIDATE_BOOLEAN),
 
     'DIRECTORY_SEPARATOR' => '/',
     'UPDATE_PATH' => 'update/',
@@ -27,6 +30,6 @@ return [
     'theme' => 'elegant',
     'APP_CODE' => '',
     'WEB_CODE' => '',
-    // demo mode
-    'ALLOW_MODIFICATION' => 1,
+    // demo mode (disabled by default in production)
+    'ALLOW_MODIFICATION' => $isDemoMode ? 0 : (int) env('ALLOW_MODIFICATION', 1),
 ];

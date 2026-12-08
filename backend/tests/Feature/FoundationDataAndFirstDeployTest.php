@@ -1,0 +1,289 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Admin\SettingController;
+use App\Services\MediaService;
+use App\Support\PhoneNumberNormalizer;
+use Database\Seeders\ArabicCategoryTreeSeeder;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\EgyptGeographySeeder;
+use Database\Seeders\SaudiGeographySeeder;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+use ZipArchive;
+
+class FoundationDataAndFirstDeployTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::dropIfExists('product_region_settings');
+        Schema::dropIfExists('store_regions');
+        Schema::dropIfExists('pickup_locations');
+        Schema::dropIfExists('zones');
+        Schema::dropIfExists('zipcodes');
+        Schema::dropIfExists('cities');
+        Schema::dropIfExists('categories');
+        Schema::dropIfExists('stores');
+        Schema::dropIfExists('users');
+
+        Schema::create('users', function (Blueprint $table): void {
+            $table->id();
+            $table->string('username')->nullable();
+            $table->string('email')->nullable();
+            $table->string('mobile')->nullable();
+            $table->string('country_code')->nullable();
+            $table->string('password')->nullable();
+            $table->integer('role_id')->default(2);
+            $table->tinyInteger('active')->default(1);
+            $table->timestamps();
+        });
+
+        Schema::create('stores', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->tinyInteger('is_default_store')->default(1);
+            $table->timestamps();
+        });
+
+        Schema::create('cities', function (Blueprint $table): void {
+            $table->id();
+            $table->text('name');
+            $table->double('minimum_free_delivery_order_amount')->default(0);
+            $table->double('delivery_charges')->default(0);
+            $table->timestamps();
+        });
+
+        Schema::create('zipcodes', function (Blueprint $table): void {
+            $table->id();
+            $table->string('zipcode', 512);
+            $table->integer('city_id');
+            $table->double('minimum_free_delivery_order_amount')->default(0);
+            $table->double('delivery_charges')->default(0);
+            $table->timestamps();
+        });
+
+        Schema::create('zones', function (Blueprint $table): void {
+            $table->id();
+            $table->text('name');
+            $table->text('serviceable_city_ids')->nullable();
+            $table->text('serviceable_zipcode_ids')->nullable();
+            $table->tinyInteger('status')->default(1);
+            $table->timestamps();
+        });
+
+        Schema::create('pickup_locations', function (Blueprint $table): void {
+            $table->id();
+            $table->integer('seller_id')->default(1);
+            $table->string('pickup_location');
+            $table->string('name');
+            $table->string('email')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('address')->nullable();
+            $table->string('address2')->nullable();
+            $table->string('city')->nullable();
+            $table->string('state')->nullable();
+            $table->string('country')->nullable();
+            $table->string('pincode')->nullable();
+            $table->string('latitude')->nullable();
+            $table->string('longitude')->nullable();
+            $table->tinyInteger('status')->default(1);
+            $table->timestamps();
+        });
+
+        Schema::create('categories', function (Blueprint $table): void {
+            $table->id();
+            $table->integer('store_id')->default(1);
+            $table->text('name');
+            $table->integer('parent_id')->default(0);
+            $table->string('slug');
+            $table->string('image')->nullable();
+            $table->string('banner')->nullable();
+            $table->string('style')->nullable();
+            $table->integer('row_order')->default(0);
+            $table->tinyInteger('status')->default(1);
+            $table->double('affiliate_commission')->default(0);
+            $table->tinyInteger('is_in_affiliate')->default(0);
+            $table->integer('clicks')->default(0);
+            $table->timestamps();
+        });
+
+        $regionsMigration = require database_path('migrations/2026_12_07_000001_create_store_regions_table.php');
+        $regionsMigration->up();
+
+        DB::table('stores')->insert([
+            'id' => 1,
+            'name' => json_encode(['en' => 'MUQTARIN Store', 'ar' => 'مقترن ستور'], JSON_UNESCAPED_UNICODE),
+            'is_default_store' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_egypt_geography_seeder_populates_27_governorates_6_zones_and_3_warehouses_idempotently(): void
+    {
+        $seeder = new EgyptGeographySeeder();
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertCount(27, EgyptGeographySeeder::governorates());
+        $this->assertSame(27, DB::table('cities')->count());
+        $this->assertGreaterThanOrEqual(35, DB::table('zipcodes')->count());
+        $this->assertSame(6, DB::table('zones')->count());
+        $this->assertSame(3, DB::table('pickup_locations')->count());
+
+        $cairo = DB::table('cities')->where('name', 'like', '%القاهرة%')->first();
+        $this->assertNotNull($cairo);
+        $decoded = json_decode((string) $cairo->name, true);
+        $this->assertSame('Cairo', $decoded['en']);
+        $this->assertSame('القاهرة', $decoded['ar']);
+
+        $warehouseCodes = DB::table('pickup_locations')->pluck('pickup_location')->all();
+        $this->assertEqualsCanonicalizing(['EG-CAI-WH1', 'EG-GIZ-WH1', 'EG-ALX-WH1'], $warehouseCodes);
+    }
+
+    public function test_saudi_geography_seeder_populates_cities_5_zones_and_3_warehouses_idempotently(): void
+    {
+        $seeder = new SaudiGeographySeeder();
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertSame(count(SaudiGeographySeeder::cities()), DB::table('cities')->count());
+        $this->assertSame(5, DB::table('zones')->count());
+        $this->assertSame(3, DB::table('pickup_locations')->count());
+
+        $riyadh = DB::table('cities')->where('name', 'like', '%الرياض%')->first();
+        $this->assertNotNull($riyadh);
+        $decoded = json_decode((string) $riyadh->name, true);
+        $this->assertSame('Riyadh', $decoded['en']);
+        $this->assertSame('الرياض', $decoded['ar']);
+
+        $warehouseCodes = DB::table('pickup_locations')->pluck('pickup_location')->all();
+        $this->assertEqualsCanonicalizing(['SA-RUH-WH1', 'SA-JED-WH1', 'SA-DMM-WH1'], $warehouseCodes);
+    }
+
+    public function test_arabic_category_tree_seeder_seeds_94_bilingual_categories_and_all_images_resolve(): void
+    {
+        $seeder = new ArabicCategoryTreeSeeder();
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertSame(94, DB::table('categories')->count());
+        $this->assertSame(15, DB::table('categories')->where('parent_id', 0)->count());
+        $this->assertSame(79, DB::table('categories')->where('parent_id', '>', 0)->count());
+
+        $mediaService = app(MediaService::class);
+
+        foreach (ArabicCategoryTreeSeeder::flattened() as $item) {
+            $row = DB::table('categories')->where('slug', $item['slug'])->first();
+            $this->assertNotNull($row, "Missing category row for slug {$item['slug']}");
+
+            $decoded = json_decode((string) $row->name, true);
+            $this->assertSame($item['en'], $decoded['en']);
+            $this->assertSame($item['ar'], $decoded['ar']);
+
+            $this->assertTrue(
+                File::exists(public_path($item['image'])),
+                "Missing category image file: {$item['image']}"
+            );
+
+            $resolvedUrl = $mediaService->getMediaImageUrl($item['image']);
+            $this->assertStringContainsString($item['image'], $resolvedUrl);
+
+            $dynamicUrl = $mediaService->dynamic_image($item['image'], 256);
+            $this->assertStringEndsWith('.svg', $dynamicUrl);
+        }
+    }
+
+    public function test_database_seeder_runs_complete_foundation_stack_cleanly(): void
+    {
+        (new DatabaseSeeder())->run();
+
+        $this->assertSame(3, DB::table('store_regions')->count());
+        $this->assertSame(27 + count(SaudiGeographySeeder::cities()), DB::table('cities')->count());
+        $this->assertSame(11, DB::table('zones')->count());
+        $this->assertSame(6, DB::table('pickup_locations')->count());
+        $this->assertSame(94, DB::table('categories')->count());
+    }
+
+    public function test_first_deploy_defaults_disable_demo_mode_and_bypass_external_license(): void
+    {
+        $this->assertSame('0', config('constants.DEMO'));
+        $this->assertSame(1, config('constants.ALLOW_MODIFICATION'));
+        $this->assertTrue((bool) config('constants.LICENSE_BYPASS'));
+
+        $controller = new SettingController();
+        $webReg = $controller->WebsystemRegister(new Request())->getData(true);
+        $sysReg = $controller->systemRegister(new Request())->getData(true);
+
+        $this->assertFalse($webReg['error']);
+        $this->assertFalse($sysReg['error']);
+    }
+
+    public function test_phone_number_normalizer_auto_detects_international_prefixes_and_arabic_digits(): void
+    {
+        $egyptPlus = PhoneNumberNormalizer::parse('+20 101-234-5678', '966');
+        $this->assertSame('20', $egyptPlus['dial_code']);
+        $this->assertSame('eg', $egyptPlus['iso2']);
+        $this->assertTrue($egyptPlus['detected_international']);
+        $this->assertContains('01012345678', $egyptPlus['candidates']);
+        $this->assertContains('1012345678', $egyptPlus['candidates']);
+        $this->assertContains('+201012345678', $egyptPlus['candidates']);
+
+        $saudiZeroZero = PhoneNumberNormalizer::parse('٠٠٩٦٦٥٠١٢٣٤٥٦٧', '20');
+        $this->assertSame('966', $saudiZeroZero['dial_code']);
+        $this->assertSame('sa', $saudiZeroZero['iso2']);
+        $this->assertTrue($saudiZeroZero['detected_international']);
+        $this->assertSame('501234567', $saudiZeroZero['national']);
+        $this->assertContains('0501234567', $saudiZeroZero['candidates']);
+        $this->assertContains('+966501234567', $saudiZeroZero['candidates']);
+
+        $this->assertSame('966', PhoneNumberNormalizer::defaultDialCodeForRegion('SA'));
+        $this->assertSame('20', PhoneNumberNormalizer::defaultDialCodeForRegion('EG'));
+    }
+
+    public function test_build_release_command_creates_clean_zip_excluding_env_vendor_and_tests(): void
+    {
+        $tempZip = sys_get_temp_dir() . '/muqtarin-test-release-' . uniqid('', true) . '.zip';
+
+        try {
+            $exitCode = Artisan::call('muqtarin:build-release', [
+                '--output' => $tempZip,
+            ]);
+
+            $this->assertSame(0, $exitCode);
+            $this->assertFileExists($tempZip);
+
+            $zip = new ZipArchive();
+            $this->assertTrue($zip->open($tempZip) === true);
+
+            $manifestRaw = $zip->getFromName('muqtarin-release-manifest.json');
+            $this->assertNotFalse($manifestRaw);
+            $manifest = json_decode((string) $manifestRaw, true);
+            $this->assertSame('MUQTARIN Store', $manifest['product']);
+            $this->assertSame('full', $manifest['mode']);
+            $this->assertGreaterThan(50, $manifest['file_count']);
+
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                $this->assertNotSame('.env', basename($name));
+                $this->assertFalse(str_starts_with($name, 'vendor/'), "vendor/ leaked into release zip: {$name}");
+                $this->assertFalse(str_starts_with($name, 'tests/'), "tests/ leaked into release zip: {$name}");
+                $this->assertFalse(str_starts_with($name, 'storage/logs/'), "storage/logs/ leaked into release zip: {$name}");
+            }
+
+            $zip->close();
+        } finally {
+            if (is_file($tempZip)) {
+                @unlink($tempZip);
+            }
+        }
+    }
+}

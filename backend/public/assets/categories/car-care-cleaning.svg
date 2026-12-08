@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Car Care &amp; Cleaning">
+  <title>Car Care &amp; Cleaning</title>
+  <defs>
+    <linearGradient id="bg-car-care-cleaning" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(0, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <radialGradient id="glow-car-care-cleaning" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#64748B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#64748B" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-car-care-cleaning" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1F2937" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-car-care-cleaning)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-car-care-cleaning)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#1F2937" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#1F2937" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#64748B" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-car-care-cleaning)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#64748B" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1F2937" stroke-width="1.85"><path d="M12 2.8C12 2.8 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.8 12 2.8Z"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

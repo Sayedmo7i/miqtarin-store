@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Dog Food &amp; Supplies">
+  <title>Dog Food &amp; Supplies</title>
+  <defs>
+    <linearGradient id="bg-dog-food-supplies" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(0, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F3E8FF"/>
+    </linearGradient>
+    <radialGradient id="glow-dog-food-supplies" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-dog-food-supplies" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#581C87" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-dog-food-supplies)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-dog-food-supplies)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#581C87" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#581C87" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#A855F7" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-dog-food-supplies)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#A855F7" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#581C87" stroke-width="1.85"><circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6.5" r="1.8"/><circle cx="15" cy="7.5" r="1.8"/><circle cx="18" cy="11" r="1.8"/><path d="M8.5 14.5c0-2 2-3.5 4-3.5s4 1.5 4 3.5c0 2.2-1.5 3.5-4 3.5s-4-1.3-4-3.5Z"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

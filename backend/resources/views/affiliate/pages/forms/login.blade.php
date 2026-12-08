@@ -309,7 +309,7 @@
                                         <input type="text" maxlength="16" oninput="validateNumberInput(this)"
                                             class="form-control copied_mobile" name="mobile"
                                             placeholder="{{ labels('panel_labels.enter_your_mobile_number', 'Enter Your Mobile Number') }}"
-                                            value={{ config('constants.ALLOW_MODIFICATION') === 0 ? '01002458810' : '' }}>
+                                            value={{ config('constants.ALLOW_MODIFICATION') === 0 ? '01000000000' : '' }}>
                                     </div>
                                 </div>
                                 <label class="form-label"

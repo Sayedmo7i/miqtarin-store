@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Motorcycle Gear">
+  <title>Motorcycle Gear</title>
+  <defs>
+    <linearGradient id="bg-motorcycle-gear" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(54, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <radialGradient id="glow-motorcycle-gear" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#64748B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#64748B" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-motorcycle-gear" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1F2937" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-motorcycle-gear)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-motorcycle-gear)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#1F2937" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#1F2937" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#64748B" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-motorcycle-gear)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#64748B" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1F2937" stroke-width="1.85"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16 10.5 9h4l3.5 7M10.5 9l1.5 7M9 6h3"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

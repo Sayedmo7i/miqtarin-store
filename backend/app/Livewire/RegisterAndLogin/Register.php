@@ -9,8 +9,11 @@ use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Validator;
-use App\Services\SettingService;
 use App\Services\MailService;
+use App\Services\RegionService;
+use App\Services\SettingService;
+use App\Support\PhoneNumberNormalizer;
+
 class Register extends Component
 {
 
@@ -20,51 +23,60 @@ class Register extends Component
     public $password = "";
     public $password_confirmation = "";
 
-    private function getIsoCountryCode($numericCode)
+    private function resolveDefaultDialCode(?array $systemSettings = null): string
     {
-        $countryCodeMap = [
-            '91' => 'in',
-            '1' => 'us',
-            '44' => 'gb',
-            '20' => 'eg',
-            '971' => 'ae',
-            '966' => 'sa',
-            '92' => 'pk',
-            '880' => 'bd',
-            '94' => 'lk',
-            '977' => 'np',
-        ];
+        try {
+            $region = app(RegionService::class)->current();
+            if ($region && in_array(strtoupper((string) $region->country_code), ['EG', 'SA'], true)) {
+                return PhoneNumberNormalizer::defaultDialCodeForRegion($region->country_code);
+            }
+        } catch (\Throwable) {
+        }
 
-        return $countryCodeMap[$numericCode] ?? 'in';
+        if (! empty($systemSettings['country_code'])) {
+            return ltrim((string) $systemSettings['country_code'], '+');
+        }
+
+        return ltrim((string) env('DEFAULT_COUNTRY_CODE', '20'), '+') ?: '20';
     }
 
     public function render()
     {
         $system_settings = app(SettingService::class)->getSettings('system_settings', true);
-        $system_settings_obj = json_decode($system_settings);
-        $system_settings_arr = json_decode($system_settings, true);
+        $system_settings_obj = json_decode((string) $system_settings);
+        $system_settings_arr = json_decode((string) $system_settings, true) ?: [];
         $authentication_method = $system_settings_obj->authentication_method ?? "";
 
-        $numericCountryCode = $system_settings_arr['country_code'] ?? '91';
-        $defaultCountry = $this->getIsoCountryCode($numericCountryCode);
+        $numericCountryCode = $this->resolveDefaultDialCode($system_settings_arr);
+        $defaultCountry = PhoneNumberNormalizer::isoFromDialCode($numericCountryCode, 'eg');
 
         return view('livewire.' . config('constants.theme') . '.register-and-login.register', [
             'authentication_method' => $authentication_method,
             'default_country' => $defaultCountry,
+            'default_dial_code' => $numericCountryCode,
+            'country_list' => PhoneNumberNormalizer::countries(),
         ])->title("Sign Up |");
     }
 
     public function store(Request $request)
     {
-        
+
         if ((config('constants.ALLOW_MODIFICATION') == 0)) {
             $response['error'] = true;
             $response['message'] = "Register is Not Allowed In Demo Mode";
             return $response;
         }
 
+        $parsed = PhoneNumberNormalizer::parse(
+            (string) $request->input('mobile', ''),
+            (string) $request->input('country_code', $this->resolveDefaultDialCode())
+        );
+
+        $input = $request->all();
+        $input['mobile'] = $parsed['national'];
+
         $validator = Validator::make(
-            $request->all(),
+            $input,
             [
                 'username' => 'required',
                 'mobile' => 'required|numeric',
@@ -79,11 +91,10 @@ class Register extends Component
             return $response;
         }
         $data['username'] = $request['username'];
-        $data['mobile'] = $request['mobile'];
+        $data['mobile'] = $parsed['national'];
         $data['email'] = $request['email'];
         $data['password'] = bcrypt($request['password']);
-        $country_code = $request['country_code'] ?? '91';
-        $data['country_code'] = str_replace('+', '', $country_code);
+        $data['country_code'] = $parsed['dial_code'];
         $data['role_id'] = "2";
         $data['active'] = "1";
         $user = User::create($data);
@@ -111,8 +122,13 @@ class Register extends Component
             return $response;
         }
 
+        $parsed = PhoneNumberNormalizer::parse(
+            (string) $request->input('mobile', ''),
+            (string) $request->input('country_code', $this->resolveDefaultDialCode())
+        );
+
         $validator = Validator::make(
-            $request->all(),
+            ['mobile' => $parsed['national']],
             [
                 'mobile' => ['required', Rule::unique('users', 'mobile')],
             ]
