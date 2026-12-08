@@ -5,18 +5,39 @@ namespace App\Services;
 use App\Models\Store;
 class StoreService
 {
-    public function getStoreSettings()
+    public function getStoreSettings(): array
     {
         $store_id = session('store_id');
-        $store_settings = null;
-        if (!empty($store_id)) {
-            $store_settings = $this->getCurrentStoreData($store_id);
-            if ($store_settings !== null && $store_settings !== []) {
-                $store_settings = json_decode($store_settings, true);
-                $store_settings = $store_settings[0]['store_settings'];
+        if (empty($store_id)) {
+            try {
+                $defaultStore = Store::where('is_default_store', 1)
+                    ->where('status', 1)
+                    ->first()
+                    ?? Store::where('status', 1)->orderBy('id')->first();
+
+                if ($defaultStore) {
+                    $store_id = $defaultStore->id;
+                }
+            } catch (\Throwable $e) {
+                return [];
             }
         }
-        return $store_settings;
+
+        if (!empty($store_id)) {
+            $store_data = $this->getCurrentStoreData($store_id);
+            if ($store_data !== null && $store_data !== []) {
+                $decoded = is_string($store_data) ? json_decode($store_data, true) : $store_data->toArray();
+                $settings = $decoded[0]['store_settings'] ?? null;
+                if (is_string($settings)) {
+                    $settings = json_decode($settings, true);
+                }
+                if (is_array($settings)) {
+                    return $settings;
+                }
+            }
+        }
+
+        return [];
     }
     public function getCurrentStoreData($store_id)
     {

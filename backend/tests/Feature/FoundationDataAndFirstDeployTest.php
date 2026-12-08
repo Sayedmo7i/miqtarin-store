@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Admin\SettingController;
 use App\Services\MediaService;
+use App\Services\StoreService;
 use App\Support\PhoneNumberNormalizer;
 use Database\Seeders\ArabicCategoryTreeSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DefaultStoreBootstrapSeeder;
 use Database\Seeders\EgyptGeographySeeder;
 use Database\Seeders\SaudiGeographySeeder;
 use Illuminate\Database\Schema\Blueprint;
@@ -32,6 +34,9 @@ class FoundationDataAndFirstDeployTest extends TestCase
         Schema::dropIfExists('cities');
         Schema::dropIfExists('categories');
         Schema::dropIfExists('stores');
+        Schema::dropIfExists('languages');
+        Schema::dropIfExists('currencies');
+        Schema::dropIfExists('settings');
         Schema::dropIfExists('users');
 
         Schema::create('users', function (Blueprint $table): void {
@@ -48,8 +53,44 @@ class FoundationDataAndFirstDeployTest extends TestCase
 
         Schema::create('stores', function (Blueprint $table): void {
             $table->id();
-            $table->string('name')->nullable();
+            $table->text('name')->nullable();
+            $table->string('slug')->nullable();
+            $table->text('description')->nullable();
+            $table->string('image')->nullable();
+            $table->string('banner_image')->nullable();
+            $table->string('half_store_logo')->nullable();
+            $table->string('primary_color')->nullable();
+            $table->string('secondary_color')->nullable();
+            $table->text('store_settings')->nullable();
             $table->tinyInteger('is_default_store')->default(1);
+            $table->tinyInteger('status')->default(1);
+            $table->timestamps();
+        });
+
+        Schema::create('languages', function (Blueprint $table): void {
+            $table->id();
+            $table->string('language');
+            $table->string('code');
+            $table->tinyInteger('is_rtl')->default(0);
+            $table->string('native_language')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('currencies', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('code');
+            $table->string('symbol');
+            $table->double('exchange_rate')->default(1);
+            $table->tinyInteger('is_default')->default(0);
+            $table->tinyInteger('status')->default(1);
+            $table->timestamps();
+        });
+
+        Schema::create('settings', function (Blueprint $table): void {
+            $table->id();
+            $table->string('variable');
+            $table->longText('value')->nullable();
             $table->timestamps();
         });
 
@@ -285,5 +326,83 @@ class FoundationDataAndFirstDeployTest extends TestCase
                 @unlink($tempZip);
             }
         }
+    }
+
+    public function test_default_store_bootstrap_seeder_prepares_store_languages_currencies_and_branding(): void
+    {
+        DB::table('stores')->truncate();
+        session()->forget(['store_id', 'store_details']);
+
+        DB::table('languages')->insert([
+            'language' => 'English',
+            'code' => 'en',
+            'is_rtl' => 0,
+            'native_language' => '',
+        ]);
+        DB::table('currencies')->insert([
+            'name' => 'USD',
+            'code' => 'USD',
+            'symbol' => '$',
+            'exchange_rate' => 1,
+            'is_default' => 1,
+            'status' => 1,
+        ]);
+        DB::table('settings')->insert([
+            [
+                'variable' => 'system_settings',
+                'value' => json_encode([
+                    'app_name' => 'eShop Pro',
+                    'support_email' => 'support@ezeemart.com',
+                    'system_timezone' => 'Asia/Kolkata',
+                    'tax_name' => 'GST',
+                    'logo' => '/media/web-logo-1736311270_9133.svg',
+                ]),
+            ],
+            [
+                'variable' => 'web_settings',
+                'value' => json_encode([
+                    'site_title' => 'eZeemartsssssssssssss',
+                    'address' => 'Time Square Empire, Bhuj, Kutch, Gujarat - 370001',
+                ]),
+            ],
+        ]);
+
+        // Before seeding, StoreService::getStoreSettings() must still return an empty array (never null)
+        $this->assertSame([], app(StoreService::class)->getStoreSettings());
+
+        $this->seed(DefaultStoreBootstrapSeeder::class);
+        $this->seed(DefaultStoreBootstrapSeeder::class); // idempotent
+
+        $this->assertSame(1, DB::table('stores')->count());
+        $store = DB::table('stores')->first();
+        $this->assertSame('muqtarin-store', $store->slug);
+        $this->assertSame(1, (int) $store->is_default_store);
+        $this->assertSame(1, (int) $store->status);
+
+        $settings = app(StoreService::class)->getStoreSettings();
+        $this->assertIsArray($settings);
+        $this->assertSame('web_home_page_theme_muqtarin_editorial', $settings['web_home_page_theme']);
+        $this->assertSame('category_card_style_1', $settings['category_card_style']);
+
+        $this->assertSame(2, DB::table('languages')->count());
+        $arabic = DB::table('languages')->where('code', 'ar')->first();
+        $this->assertNotNull($arabic);
+        $this->assertSame(1, (int) $arabic->is_rtl);
+
+        $this->assertSame(3, DB::table('currencies')->count());
+        $egp = DB::table('currencies')->where('code', 'EGP')->first();
+        $this->assertNotNull($egp);
+        $this->assertSame(1, (int) $egp->is_default);
+
+        $sys = json_decode((string) DB::table('settings')->where('variable', 'system_settings')->value('value'), true);
+        $this->assertSame('MUQTARIN Store', $sys['app_name']);
+        $this->assertSame('support@muqtaren.com', $sys['support_email']);
+        $this->assertSame('Africa/Cairo', $sys['system_timezone']);
+        $this->assertSame('VAT', $sys['tax_name']);
+        $this->assertSame('assets/brand/logo.svg', $sys['logo']);
+
+        $web = json_decode((string) DB::table('settings')->where('variable', 'web_settings')->value('value'), true);
+        $this->assertSame('MUQTARIN Store', $web['site_title']);
+        $this->assertStringNotContainsString('Gujarat', $web['address']);
     }
 }

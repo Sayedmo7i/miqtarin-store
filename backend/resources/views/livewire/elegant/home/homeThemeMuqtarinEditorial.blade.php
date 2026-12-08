@@ -38,7 +38,7 @@
                                 <div class="swiper-pagination"></div>
                             </div>
                         @else
-                            <img src="{{ asset('storage/system_images/theme_muqtarin_editorial.png') }}" alt="MUQTARIN Editorial" />
+                            <img src="{{ file_exists(public_path('storage/system_images/theme_muqtarin_editorial.png')) ? asset('storage/system_images/theme_muqtarin_editorial.png') : asset('assets/brand/hero-editorial.svg') }}" alt="MUQTARIN Editorial" />
                         @endif
                     </div>
 
