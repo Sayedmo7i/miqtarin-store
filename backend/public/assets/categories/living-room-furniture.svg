@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Living Room Furniture">
+  <title>Living Room Furniture</title>
+  <defs>
+    <linearGradient id="bg-living-room-furniture" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(54, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F5F5F4"/>
+    </linearGradient>
+    <radialGradient id="glow-living-room-furniture" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#A8A29E" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A8A29E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-living-room-furniture" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#44403C" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-living-room-furniture)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-living-room-furniture)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#44403C" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#44403C" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#A8A29E" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-living-room-furniture)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#A8A29E" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#44403C" stroke-width="1.85"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2.5 11.5A1.5 1.5 0 0 1 4 10h1.5v4h13v-4H20a1.5 1.5 0 0 1 1.5 1.5V17h-19v-5.5ZM5 17v2M19 17v2"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

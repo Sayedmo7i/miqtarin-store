@@ -12,6 +12,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        
+        $this->call([
+            DefaultStoreBootstrapSeeder::class,
+            StoreRegionSeeder::class,
+            EgyptGeographySeeder::class,
+            SaudiGeographySeeder::class,
+            ArabicCategoryTreeSeeder::class,
+        ]);
     }
 }

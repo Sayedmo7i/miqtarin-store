@@ -86,4 +86,11 @@ return array (
   'ai_dialect_msa' => 'Modern Standard Arabic',
   'ai_dialect_egyptian' => 'Egyptian',
   'ai_dialect_gulf' => 'Gulf',
+  'select_country_code' => 'Select Country Code',
+  'search_country_code' => 'Search country or code (e.g. Egypt, +966)...',
+  'mobile_with_international_hint' => 'Mobile number (or paste +20 / +966...)',
+  'mobile_not_registered' => 'Mobile Number is Not Registered',
+  'account_deactivated' => 'Your account has been deactivated.',
+  'user_logged_in_successfully' => 'User Logged in Successfully',
+  'invalid_credentials' => 'Invalid Credentials',
 );

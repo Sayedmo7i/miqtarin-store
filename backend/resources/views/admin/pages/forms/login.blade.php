@@ -730,8 +730,8 @@
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                                     </span>
                                     <input type="text" class="form-control" name="login" id="login_input"
-                                        placeholder="admin@gmail.com / admin / 01002458810"
-                                        value="admin@gmail.com" required autofocus>
+                                        placeholder="admin@example.com / admin / +201000000000"
+                                        value="{{ config('constants.ALLOW_MODIFICATION') === 0 ? 'admin@gmail.com' : '' }}" required autofocus>
                                 </div>
                             </div>
 
@@ -747,7 +747,7 @@
                                     <input type="password" class="form-control copied_password" name="password"
                                         id="show_password"
                                         placeholder="••••••••"
-                                        value="12345678" required>
+                                        value="{{ config('constants.ALLOW_MODIFICATION') === 0 ? '12345678' : '' }}" required>
                                     <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility()" aria-label="Toggle password">
                                         <span id="password_toggle_icon_wrap">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>

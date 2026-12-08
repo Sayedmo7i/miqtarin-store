@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Shoes &amp; Footwear">
+  <title>Shoes &amp; Footwear</title>
+  <defs>
+    <linearGradient id="bg-shoes-footwear" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(0, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <radialGradient id="glow-shoes-footwear" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-shoes-footwear" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1E3A5F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-shoes-footwear)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-shoes-footwear)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#1E3A5F" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#1E3A5F" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#3B82F6" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-shoes-footwear)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#3B82F6" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1E3A5F" stroke-width="1.85"><path d="M3 15.5c0-2 1.5-4.5 3.5-6l2.5 2c1.5 1.2 3.2 1.5 5.2 1.5H18a3 3 0 0 1 3 3v1.5H3v-2Z"/><path d="M3 17.5h18"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

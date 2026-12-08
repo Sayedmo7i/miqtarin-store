@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Team Sports">
+  <title>Team Sports</title>
+  <defs>
+    <linearGradient id="bg-team-sports" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform="rotate(18, 0.5, 0.5)">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCFCE7"/>
+    </linearGradient>
+    <radialGradient id="glow-team-sports" cx="75%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow-team-sports" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#14532D" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="64" fill="url(#bg-team-sports)"/>
+  <rect width="512" height="512" rx="64" fill="url(#glow-team-sports)"/>
+
+  <circle cx="436" cy="76" r="88" fill="none" stroke="#14532D" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="436" cy="76" r="52" fill="none" stroke="#14532D" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="76" cy="436" r="70" fill="#22C55E" fill-opacity="0.10"/>
+
+  <g filter="url(#shadow-team-sports)">
+    <rect x="116" y="116" width="280" height="280" rx="68" fill="#FFFFFF" stroke="#22C55E" stroke-opacity="0.38" stroke-width="3"/>
+  </g>
+
+  <g transform="translate(160, 160) scale(8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#14532D" stroke-width="1.85"><circle cx="12" cy="12" r="9"/><path d="M12 3a13 13 0 0 0 0 18M3.5 9.5a15 15 0 0 0 17 0M3.5 14.5a15 15 0 0 1 17 0"/></g>
+  </g>
+
+  <circle cx="384" cy="128" r="10" fill="#F6C667"/>
+</svg>

@@ -792,4 +792,11 @@ return array (
   'ai_dialect_msa' => 'فصحى',
   'ai_dialect_egyptian' => 'مصري',
   'ai_dialect_gulf' => 'خليجي',
+  'select_country_code' => 'اختر كود الدولة',
+  'search_country_code' => 'ابحث باسم الدولة أو الكود (مثل: مصر، +966)...',
+  'mobile_with_international_hint' => 'رقم الجوال (أو الصق +20 / +966...)',
+  'mobile_not_registered' => 'رقم الجوال غير مسجل لدينا',
+  'account_deactivated' => 'تم إيقاف حسابك. يرجى التواصل مع الدعم.',
+  'user_logged_in_successfully' => 'تم تسجيل الدخول بنجاح',
+  'invalid_credentials' => 'بيانات الدخول غير صحيحة',
 );

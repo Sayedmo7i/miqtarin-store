@@ -1,53 +1,143 @@
 @php
     $bread_crumb['page_main_bread_crumb'] = labels('front_messages.sign_in', 'Sign In');
     $is_rtl = session('is_rtl') ?? 0;
+    $resolved_countries = $country_list ?? \App\Support\PhoneNumberNormalizer::countries();
+    $resolved_dial = $default_dial_code ?? '20';
 @endphp
 
-@if ($is_rtl)
-    <style>
-        /* * This CSS forces the flag/country code to the right
-     * when the page is rendered in RTL mode.
-     */
-        .rtl-layout .iti {
-            /* Enable Flexbox on the container wrapper by the library */
-            display: flex !important;
-            /* Reverse the order: flag (order: -1) goes to the right */
-            flex-direction: row-reverse !important;
-            width: 100% !important;
-        }
+<style>
+    .mq-smart-phone {
+        position: relative;
+        width: 100%;
+    }
+    .mq-phone-row {
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        border: 1px solid var(--bs-border-color, #d1d5db);
+        border-radius: 10px;
+        background: var(--bs-body-bg, #ffffff);
+        overflow: visible;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mq-phone-row:focus-within {
+        border-color: #0F4C3A;
+        box-shadow: 0 0 0 3px rgba(15, 76, 58, 0.14);
+    }
+    .mq-phone-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 12px;
+        border: 0;
+        border-inline-end: 1px solid var(--bs-border-color, #e5e7eb);
+        background: rgba(15, 76, 58, 0.04);
+        color: inherit;
+        font-weight: 600;
+        font-size: 0.92rem;
+        cursor: pointer;
+        white-space: nowrap;
+        min-height: 46px;
+        border-start-start-radius: 9px;
+        border-end-start-radius: 9px;
+    }
+    .mq-phone-trigger:hover {
+        background: rgba(15, 76, 58, 0.09);
+    }
+    .mq-phone-input {
+        flex: 1 1 auto;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        min-height: 46px;
+        padding: 0 14px !important;
+        margin: 0 !important;
+        width: 100%;
+    }
+    .mq-phone-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        inset-inline-start: 0;
+        width: 100%;
+        max-width: 340px;
+        background: var(--bs-body-bg, #ffffff);
+        border: 1px solid var(--bs-border-color, #d1d5db);
+        border-radius: 12px;
+        box-shadow: 0 14px 36px rgba(11, 37, 58, 0.16);
+        z-index: 1050;
+        padding: 10px;
+    }
+    .mq-phone-search {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid var(--bs-border-color, #d1d5db);
+        border-radius: 8px;
+        font-size: 0.9rem;
+        margin-bottom: 8px;
+        background: var(--bs-body-bg, #ffffff);
+        color: inherit;
+    }
+    .mq-phone-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 230px;
+        overflow-y: auto;
+    }
+    .mq-phone-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        text-align: start;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+    .mq-phone-option:hover,
+    .mq-phone-option.is-active {
+        background: rgba(15, 76, 58, 0.10);
+    }
+    .mq-phone-opt-name {
+        flex: 1 1 auto;
+    }
+    .mq-phone-opt-dial {
+        font-weight: 600;
+        opacity: 0.78;
+        font-size: 0.85rem;
+    }
+    .mq-phone-empty {
+        padding: 10px;
+        text-align: center;
+        opacity: 0.7;
+        font-size: 0.88rem;
+    }
+    .mq-phone-detected {
+        margin-top: 6px;
+        font-size: 0.82rem;
+        color: #0F4C3A;
+        font-weight: 500;
+    }
+    [data-theme="dark"] .mq-phone-row,
+    [data-bs-theme="dark"] .mq-phone-row,
+    [data-theme="dark"] .mq-phone-dropdown,
+    [data-bs-theme="dark"] .mq-phone-dropdown,
+    [data-theme="dark"] .mq-phone-search,
+    [data-bs-theme="dark"] .mq-phone-search {
+        background: #0f172a;
+        border-color: #334155;
+        color: #f8fafc;
+    }
+    [data-theme="dark"] .mq-phone-detected,
+    [data-bs-theme="dark"] .mq-phone-detected {
+        color: #4ade80;
+    }
+</style>
 
-        /* Target the actual input field */
-        .rtl-layout .iti input[type="tel"] {
-            /* Ensure the input text aligns right and is read RTL */
-            direction: rtl;
-            text-align: right;
-            /* Reset any conflicting LTR padding and ensure full width */
-            padding-left: 12px !important;
-            padding-right: 12px !important;
-            flex-grow: 1;
-        }
-
-        /* Target the flag/dropdown container */
-        .rtl-layout .iti .iti__flag-container {
-            /* Explicitly place it first in the visual order (right side) */
-            order: -1;
-            /* Adjust border radius/margins for right alignment */
-            border-radius: 0 4px 4px 0;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-        }
-
-        /* Adjust the border radius of the flag dropdown element for the right side */
-        .rtl-layout .iti .iti__selected-flag {
-            border-radius: 0 4px 4px 0 !important;
-        }
-
-        /* Ensure the input's placeholder is correct in RTL */
-        .rtl-layout .iti input[type="tel"]::placeholder {
-            text-align: right;
-        }
-    </style>
-@endif
 <div id="page-content">
     <x-utility.breadcrumbs.breadcrumbTwo :$bread_crumb />
     <div class="container-fluid">
@@ -71,11 +161,36 @@
                                 <p class="fw-400 text-danger mt-1">{{ $errors->first('loginError') }}</p>
                             @endif
                             <div class="form-group col-12" @if ($is_rtl) dir="rtl" @endif>
-                                <input wire:model="mobile" type="tel" id="mobile" name="mobile"
-                                    class="form-control col-12"
-                                    placeholder="{{ labels('front_messages.mobile', 'Mobile') }}"
-                                    data-default-country="{{ $default_country ?? 'in' }}"
-                                    @if ($is_rtl) dir="rtl" @endif />
+                                <div class="mq-smart-phone"
+                                     data-mq-smart-phone
+                                     data-default-dial="{{ $resolved_dial }}"
+                                     data-countries='@json($resolved_countries)'
+                                     @if ($is_rtl) dir="rtl" @endif>
+                                    <input type="hidden" wire:model="country_code" data-mq-phone-dial-input value="{{ $resolved_dial }}" />
+                                    <div class="mq-phone-row">
+                                        <button type="button" class="mq-phone-trigger" data-mq-phone-trigger aria-expanded="false" aria-label="{{ labels('front_messages.select_country_code', 'Select Country Code') }}">
+                                            <span data-mq-phone-flag>🇪🇬</span>
+                                            <span data-mq-phone-dial dir="ltr">+{{ $resolved_dial }}</span>
+                                            <span aria-hidden="true">▾</span>
+                                        </button>
+                                        <input wire:model="mobile" type="tel" id="mobile" name="mobile"
+                                            class="form-control mq-phone-input"
+                                            data-mq-phone-input
+                                            data-default-country="{{ $default_country ?? 'eg' }}"
+                                            autocomplete="tel"
+                                            placeholder="{{ labels('front_messages.mobile_with_international_hint', 'Mobile number (or paste +20 / +966...)') }}"
+                                            dir="ltr" />
+                                    </div>
+                                    <div class="mq-phone-dropdown" data-mq-phone-dropdown hidden>
+                                        <input type="search"
+                                               class="mq-phone-search"
+                                               data-mq-phone-search
+                                               placeholder="{{ labels('front_messages.search_country_code', 'Search country or code (e.g. Egypt, +966)...') }}"
+                                               autocomplete="off" />
+                                        <ul class="mq-phone-list" data-mq-phone-list role="listbox"></ul>
+                                    </div>
+                                    <div class="mq-phone-detected" data-mq-phone-detected hidden aria-live="polite"></div>
+                                </div>
                                 @error('mobile')
                                     <p class="fw-400 text-danger mt-1">{{ $message }}</p>
                                 @enderror
@@ -110,7 +225,7 @@
                             </div>
                         </div>
                     </form>
-                    @if ($system_settings['google'] == 1 || $system_settings['facebook'] == 1)
+                    @if (($system_settings['google'] ?? 0) == 1 || ($system_settings['facebook'] ?? 0) == 1)
                         <div class="login-divide"><span
                                 class="login-divide-text">{{ labels('front_messages.or', 'OR') }}</span></div>
 
@@ -118,13 +233,13 @@
                             {{ labels('front_messages.sign_in_with_social_account', 'Sign in with social account') }}
                         </p>
                         <div class="login-social d-flex-justify-center">
-                            @if ($system_settings['facebook'] == 1)
+                            @if (($system_settings['facebook'] ?? 0) == 1)
                                 <a class="social-link facebook rounded-5 d-flex-justify-center"
                                     href="{{ url('auth/facebook') }}">
-                                    <i class="anm anm-facebook hdr-icon icon me-2"></i></ion-icon>
+                                    <i class="anm anm-facebook hdr-icon icon me-2"></i>
                                     {{ labels('front_messages.facebook', 'Facebook') }}</a>
                             @endif
-                            @if ($system_settings['google'] == 1)
+                            @if (($system_settings['google'] ?? 0) == 1)
                                 <a class="social-link google rounded-5 d-flex-justify-center"
                                     href="{{ url('auth/google') }}"><i class="anm anm-google hdr-icon icon me-2"></i>
                                     {{ labels('front_messages.google', 'Google') }}</a>
@@ -142,63 +257,11 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css" />
-<script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
-<script src="{{ asset('vendor/intl-tel-input/js/utils.js') }}"></script>
+<script src="{{ asset('assets/brand/muqtarin-phone-picker.js') }}"></script>
 <script>
-    function initPhoneInputs() {
-        document.querySelectorAll("input[type=tel]#mobile").forEach(input => {
-            // Check if already initialized by looking for the data attribute or parent wrapper
-            const parentWrapper = input.parentElement;
-            
-            // Destroy existing instance if it exists
-            if (window.intlTelInput && typeof window.intlTelInput.getInstance === 'function') {
-                const existingInstance = window.intlTelInput.getInstance(input);
-                if (existingInstance) {
-                    existingInstance.destroy();
-                }
-            }
-
-            // Remove the wrapper if it exists
-            if (parentWrapper && parentWrapper.classList.contains("iti")) {
-                const inputParent = input.closest(".form-group");
-                if (inputParent && parentWrapper.parentElement === inputParent) {
-                    parentWrapper.replaceWith(input);
-                }
-            }
-
-            // Initialize intlTelInput
-            const iti = window.intlTelInput(input, {
-                initialCountry: "{{ $default_country ?? 'in' }}",
-                separateDialCode: true,
-                preferredCountries: ["{{ $default_country ?? 'in' }}", "in", "us", "gb"],
-                utilsScript: "/vendor/intl-tel-input/js/utils.js",
-            });
-
-            // Force full width inline
-            const container = input.closest(".iti");
-            if (container) {
-                container.style.width = "100%";
-                input.style.width = "100%";
-            }
-        });
+    if (window.MuqtarinPhonePicker) {
+        window.MuqtarinPhonePicker.boot();
     }
-
-    // Ensure intlTelInput is loaded before initializing
-    function ensureIntlTelInputReady() {
-        if (typeof window.intlTelInput === 'function') {
-            initPhoneInputs();
-        } else {
-            // Retry if library not yet loaded
-            setTimeout(ensureIntlTelInputReady, 100);
-        }
-    }
-
-    document.addEventListener("DOMContentLoaded", ensureIntlTelInputReady);
-    document.addEventListener("livewire:navigated", ensureIntlTelInputReady);
 </script>
-
-
-
 <!--End Main Content-->
 </div>

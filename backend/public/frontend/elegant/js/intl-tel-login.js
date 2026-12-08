@@ -5,7 +5,7 @@ var loginIti = window.loginIti || null;
 
 function initLoginPhone() {
     const input = document.querySelector("#mobile");
-    if (!input) return;
+    if (!input || input.closest("[data-mq-smart-phone]")) return;
 
     // Destroy previous instance properly
     if (loginIti) {
@@ -38,14 +38,14 @@ function initLoginPhone() {
         }
     }
 
-    // Get default country from data attribute or default to 'in'
-    const defaultCountry = input.dataset.defaultCountry || 'in';
+    // Get default country from data attribute or default to 'eg'
+    const defaultCountry = input.dataset.defaultCountry || 'eg';
 
     // Initialize intl-tel-input
     loginIti = window.intlTelInput(input, {
         initialCountry: defaultCountry,
         separateDialCode: true,
-        preferredCountries: [defaultCountry, "in", "us", "gb", "eg"],
+        preferredCountries: [defaultCountry, "eg", "sa", "ae", "kw"],
         utilsScript: "/vendor/intl-tel-input/js/utils.js"
     });
 
