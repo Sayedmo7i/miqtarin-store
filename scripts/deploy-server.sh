@@ -54,7 +54,7 @@ if [ ! -L "public/storage" ]; then
 fi
 "${PHP_BIN}" artisan optimize:clear
 "${PHP_BIN}" artisan config:cache
-"${PHP_BIN}" artisan route:cache
+"${PHP_BIN}" artisan route:cache || echo "==> Skipping route:cache (legacy route definitions contain duplicate names)"
 "${PHP_BIN}" artisan view:cache
 
 if id "${WEB_USER}" >/dev/null 2>&1; then
