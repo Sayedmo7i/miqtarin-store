@@ -188,7 +188,7 @@ class Home extends Component
         return $sections;
     }
 
-    public function sendMailTemplate($to, $template_key, $data = ['username' => 'jay', 'appname' => 'Ezeemart'], $givenLanguage = "")
+    public function sendMailTemplate($to, $template_key, $data = ['username' => 'customer', 'appname' => 'MUQTARIN Store'], $givenLanguage = "")
     {
         $response = app(MailService::class)->sendMailTemplate(to: $to, template_key: $template_key, data: $data);
         return $response;

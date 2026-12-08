@@ -275,6 +275,16 @@ class ArabicCategoryTreeSeeder extends Seeder
         return $items;
     }
 
+    /**
+     * Parent slugs seeded into the Digital Store (`muqtarin-digital`).
+     *
+     * @var array<int, string>
+     */
+    public const DIGITAL_STORE_PARENT_SLUGS = [
+        'software-digital-cards',
+        'books-stationery',
+    ];
+
     public function run(): void
     {
         if (! Schema::hasTable('categories')) {
@@ -282,76 +292,110 @@ class ArabicCategoryTreeSeeder extends Seeder
         }
 
         $now = now();
-        $storeId = $this->resolveDefaultStoreId();
+        $stores = $this->resolveTargetStores();
         $hasAffiliateCols = Schema::hasColumn('categories', 'is_in_affiliate');
         $hasClicksCol = Schema::hasColumn('categories', 'clicks');
-        $parentIdsBySlug = [];
 
-        foreach (self::flattened() as $item) {
-            $parentId = 0;
-            if ($item['parent_slug'] !== null) {
-                $parentId = $parentIdsBySlug[$item['parent_slug']] ?? 0;
-            }
+        foreach ($stores as $store) {
+            $storeId = (int) $store['id'];
+            $isDigitalStore = ($store['slug'] ?? '') === 'muqtarin-digital';
+            $items = $isDigitalStore ? $this->digitalFlattened() : self::flattened();
+            $parentIdsBySlug = [];
 
-            $encodedName = json_encode([
-                'en' => $item['en'],
-                'ar' => $item['ar'],
-            ], JSON_UNESCAPED_UNICODE);
-
-            $payload = [
-                'store_id' => $storeId,
-                'name' => $encodedName,
-                'parent_id' => $parentId,
-                'slug' => $item['slug'],
-                'image' => $item['image'],
-                'banner' => $item['image'],
-                'style' => 'style_1',
-                'row_order' => $item['row_order'],
-                'status' => 1,
-                'updated_at' => $now,
-            ];
-
-            if ($hasAffiliateCols) {
-                $payload['affiliate_commission'] = 0;
-                $payload['is_in_affiliate'] = 0;
-            }
-
-            $existing = DB::table('categories')
-                ->where('slug', $item['slug'])
-                ->where('store_id', $storeId)
-                ->first();
-
-            if ($existing) {
-                DB::table('categories')
-                    ->where('id', $existing->id)
-                    ->update($payload);
-                $id = (int) $existing->id;
-            } else {
-                if ($hasClicksCol) {
-                    $payload['clicks'] = 0;
+            foreach ($items as $item) {
+                $parentId = 0;
+                if ($item['parent_slug'] !== null) {
+                    $parentId = $parentIdsBySlug[$item['parent_slug']] ?? 0;
                 }
-                $payload['created_at'] = $now;
-                $id = (int) DB::table('categories')->insertGetId($payload);
-            }
 
-            if ($item['parent_slug'] === null) {
-                $parentIdsBySlug[$item['slug']] = $id;
+                $encodedName = json_encode([
+                    'en' => $item['en'],
+                    'ar' => $item['ar'],
+                ], JSON_UNESCAPED_UNICODE);
+
+                $payload = [
+                    'store_id' => $storeId,
+                    'name' => $encodedName,
+                    'parent_id' => $parentId,
+                    'slug' => $item['slug'],
+                    'image' => $item['image'],
+                    'banner' => $item['image'],
+                    'style' => 'style_1',
+                    'row_order' => $item['row_order'],
+                    'status' => 1,
+                    'updated_at' => $now,
+                ];
+
+                if ($hasAffiliateCols) {
+                    $payload['affiliate_commission'] = 0;
+                    $payload['is_in_affiliate'] = 0;
+                }
+
+                $existing = DB::table('categories')
+                    ->where('slug', $item['slug'])
+                    ->where('store_id', $storeId)
+                    ->first();
+
+                if ($existing) {
+                    DB::table('categories')
+                        ->where('id', $existing->id)
+                        ->update($payload);
+                    $id = (int) $existing->id;
+                } else {
+                    if ($hasClicksCol) {
+                        $payload['clicks'] = 0;
+                    }
+                    $payload['created_at'] = $now;
+                    $id = (int) DB::table('categories')->insertGetId($payload);
+                }
+
+                if ($item['parent_slug'] === null) {
+                    $parentIdsBySlug[$item['slug']] = $id;
+                }
             }
         }
     }
 
-    private function resolveDefaultStoreId(): int
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function digitalFlattened(): array
+    {
+        return array_values(array_filter(
+            self::flattened(),
+            static function (array $item): bool {
+                if ($item['parent_slug'] === null) {
+                    return in_array($item['slug'], self::DIGITAL_STORE_PARENT_SLUGS, true);
+                }
+
+                return in_array($item['parent_slug'], self::DIGITAL_STORE_PARENT_SLUGS, true);
+            }
+        ));
+    }
+
+    /**
+     * @return array<int, array{id: int, slug: string|null}>
+     */
+    private function resolveTargetStores(): array
     {
         if (Schema::hasTable('stores')) {
-            $defaultStore = DB::table('stores')
-                ->orderByDesc('is_default_store')
-                ->orderBy('id')
-                ->first();
-            if ($defaultStore) {
-                return (int) $defaultStore->id;
+            $hasSlug = Schema::hasColumn('stores', 'slug');
+            $hasStatus = Schema::hasColumn('stores', 'status');
+
+            $query = DB::table('stores')->orderByDesc('is_default_store')->orderBy('id');
+            if ($hasStatus) {
+                $query->where('status', 1);
+            }
+
+            $rows = $query->get($hasSlug ? ['id', 'slug'] : ['id']);
+            if ($rows->isNotEmpty()) {
+                return $rows->map(static fn ($row): array => [
+                    'id' => (int) $row->id,
+                    'slug' => $hasSlug ? ($row->slug ?? null) : null,
+                ])->all();
             }
         }
 
-        return 1;
+        return [['id' => 1, 'slug' => null]];
     }
 }

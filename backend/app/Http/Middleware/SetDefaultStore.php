@@ -17,7 +17,7 @@ class SetDefaultStore
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $sqlDumpPath = base_path('eshop_plus.sql');
+        $sqlDumpPath = base_path('muqtarin_schema.sql');
         $installViewPath = resource_path('views/install.blade.php');
         // Check if the installation has been completed
         if (!file_exists($sqlDumpPath) && !file_exists($installViewPath)) {
@@ -42,11 +42,21 @@ class SetDefaultStore
                     }
                     $request->session()->put('show_store_popup', false);
                     if (isset($store[0]) && $store[0]->id != session('store_id')) {
-                        session()->forget(['store_id', 'store_name', 'store_image', 'store_slug']);
+                        session()->forget(['store_id', 'store_name', 'store_image', 'store_slug', 'store_details']);
                         session()->put('store_id', $store[0]->id);
                         session()->put('store_name', $store[0]->name);
                         session()->put('store_image', $store[0]->image);
                         session()->put('store_slug', $store[0]->slug);
+
+                        if (\Illuminate\Support\Facades\Schema::hasTable('store_regions')
+                            && \Illuminate\Support\Facades\Schema::hasColumn('store_regions', 'store_id')) {
+                            $linkedRegion = \App\Models\StoreRegion::where('store_id', $store[0]->id)
+                                ->where('is_active', true)
+                                ->first();
+                            if ($linkedRegion) {
+                                app(\App\Services\RegionService::class)->setRegion($linkedRegion->country_code, $request, false);
+                            }
+                        }
                     }
                 }
 

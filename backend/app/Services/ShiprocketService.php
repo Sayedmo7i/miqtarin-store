@@ -205,7 +205,7 @@ class ShiprocketService
             }
 
             $track_activities = $res[0]['tracking_data']['shipment_track_activities'];
-            $shiprocket_status_codes = config('eshop_pro.shiprocket_status_codes');
+            $shiprocket_status_codes = config('muqtarin.shiprocket_status_codes');
 
             foreach ($shiprocket_status_codes as $status) {
 

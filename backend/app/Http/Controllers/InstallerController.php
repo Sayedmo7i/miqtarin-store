@@ -110,7 +110,7 @@ class InstallerController extends Controller
         DB::purge('mysql');
         // Import the SQL dump file
         $installViewPath = resource_path('views/install.blade.php');
-        $sqlDumpPath = base_path('eshop_plus.sql');
+        $sqlDumpPath = base_path('muqtarin_schema.sql');
         if (file_exists($sqlDumpPath)) {
             // Clear the database
             DB::statement('SET FOREIGN_KEY_CHECKS = 0'); // Disable foreign key checks
