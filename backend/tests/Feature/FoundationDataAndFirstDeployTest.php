@@ -370,8 +370,9 @@ class FoundationDataAndFirstDeployTest extends TestCase
         // Before seeding, StoreService::getStoreSettings() must still return an empty array (never null)
         $this->assertSame([], app(StoreService::class)->getStoreSettings());
 
-        $this->seed(DefaultStoreBootstrapSeeder::class);
-        $this->seed(DefaultStoreBootstrapSeeder::class); // idempotent
+        $seeder = new DefaultStoreBootstrapSeeder();
+        $seeder->run();
+        $seeder->run(); // idempotent
 
         $this->assertSame(1, DB::table('stores')->count());
         $store = DB::table('stores')->first();
