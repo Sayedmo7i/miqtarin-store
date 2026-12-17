@@ -139,8 +139,17 @@ Output, in order:
 - Issue tracker: GitHub issues via `gh`. See [`docs/agents/issue-tracker.md`](./docs/agents/issue-tracker.md).
 - Triage labels: [`docs/agents/triage-labels.md`](./docs/agents/triage-labels.md).
 - Domain docs: `GLOSSARY.md` and `docs/adr/`. See [`docs/agents/domain.md`](./docs/agents/domain.md).
-- Orchestrator: [`mo7i`](./.agents/skills/mo7i).
-- UI/UX: [`muqtarin-ui`](./.agents/skills/muqtarin-ui).
-- Backend and security: [`laravel-specialist`](./.agents/skills/laravel-specialist), [`laravel-patterns`](./.agents/skills/laravel-patterns), [`laravel-security`](./.agents/skills/laravel-security).
+- Orchestrator & Brand (global `~/.agents/skills`): `mo7i`, `muqtaren-brand`, `frontend-design`, `impeccable`.
+- Backend and security: [`laravel-specialist`](./.agents/skills/laravel-specialist), [`laravel-security`](./.agents/skills/laravel-security), [`laravel-testing`](./.agents/skills/laravel-testing).
 - Mobile: [`flutter-expert`](./.agents/skills/flutter-expert), [`dart-flutter-patterns`](./.agents/skills/dart-flutter-patterns).
-- Workflows: [`ask-matt`](./.agents/skills/ask-matt), `to-spec`, `to-tickets`, `triage`, `research`, `implement`.
+- Workflows (global `~/.agents/skills`): `ask-matt`, `to-spec`, `to-tickets`, `triage`, `research`, `implement`.
+
+### UI/UX Surface Paths & Verification (MUQTARIN Store)
+
+Follow `DESIGN.md`, `.agents/rules/design-system.md`, and global `muqtaren-brand` for all visual work:
+- **Admin:** `backend/public/assets/admin/custom/muqtarin-admin.css`, `backend/resources/views/admin/`
+- **Storefront:** `backend/resources/views/livewire/elegant/`, `backend/resources/views/components/`
+- **Storefront CSS:** `backend/public/frontend/elegant/css/muqtarin-storefront.css` (uses `--mq-*` tokens, scoped under `.mq-*`)
+- **Brand assets & JS:** `backend/public/assets/brand/` (`logo.svg`, `logo-dark.svg`, `icon.svg`, `muqtarin-toast.js`, `muqtarin-cursor.js`)
+- **Mobile:** `mobile-apps/customer`, `mobile-apps/seller`, `mobile-apps/deliveryboy`
+- **Verification:** After Blade changes run `php8.2 artisan view:clear`, verify `HTTP 200`, and check RTL/LTR, Light/Dark, Desktop/Mobile, and `flutter analyze` for mobile.
