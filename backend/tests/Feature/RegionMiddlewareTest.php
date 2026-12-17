@@ -92,6 +92,83 @@ class RegionMiddlewareTest extends TestCase
             ]);
     }
 
+    public function test_middleware_resolves_store_query_param_immediately_and_syncs_session_and_header(): void
+    {
+        Schema::dropIfExists('stores');
+        Schema::create('stores', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->string('image')->nullable();
+            $table->tinyInteger('is_default_store')->default(0);
+            $table->tinyInteger('status')->default(1);
+            $table->timestamps();
+        });
+
+        $addStoreIdMigration = require database_path('migrations/2026_12_08_000001_add_store_id_to_store_regions_table.php');
+        $addStoreIdMigration->up();
+
+        $egStoreId = \Illuminate\Support\Facades\DB::table('stores')->insertGetId([
+            'name' => 'MUQTARIN Egypt',
+            'slug' => 'muqtarin-egypt',
+            'is_default_store' => 1,
+            'status' => 1,
+        ]);
+        $saStoreId = \Illuminate\Support\Facades\DB::table('stores')->insertGetId([
+            'name' => 'MUQTARIN Saudi Arabia',
+            'slug' => 'muqtarin-saudi',
+            'is_default_store' => 0,
+            'status' => 1,
+        ]);
+        $digitalStoreId = \Illuminate\Support\Facades\DB::table('stores')->insertGetId([
+            'name' => 'MUQTARIN Digital',
+            'slug' => 'muqtarin-digital',
+            'is_default_store' => 0,
+            'status' => 1,
+        ]);
+
+        StoreRegion::where('country_code', 'EG')->update(['store_id' => $egStoreId]);
+        StoreRegion::where('country_code', 'SA')->update(['store_id' => $saStoreId]);
+        StoreRegion::where('country_code', 'DIGITAL')->update(['store_id' => $digitalStoreId]);
+
+        // Visiting ?store=muqtarin-saudi even with an existing EG cookie must immediately resolve SA on the first request
+        $saResponse = $this->withUnencryptedCookie('mq_store_region', 'EG')
+            ->get('/_test/region-probe?store=muqtarin-saudi');
+
+        $saResponse->assertOk()
+            ->assertHeader('X-Store-Region', 'SA')
+            ->assertPlainCookie('mq_store_region', 'SA')
+            ->assertJson([
+                'region_code' => 'SA',
+                'currency_code' => 'SAR',
+                'is_digital_only' => false,
+                'shared_code' => 'SA',
+                'show_welcome' => false,
+            ]);
+
+        $this->assertSame($saStoreId, session('store_id'));
+        $this->assertSame('muqtarin-saudi', session('store_slug'));
+        $this->assertSame('SAR', session('currency'));
+
+        // Visiting ?store=muqtarin-digital immediately switches to DIGITAL + USD
+        $digitalResponse = $this->get('/_test/region-probe?store=muqtarin-digital');
+
+        $digitalResponse->assertOk()
+            ->assertHeader('X-Store-Region', 'DIGITAL')
+            ->assertPlainCookie('mq_store_region', 'DIGITAL')
+            ->assertJson([
+                'region_code' => 'DIGITAL',
+                'currency_code' => 'USD',
+                'is_digital_only' => true,
+                'shared_code' => 'DIGITAL',
+                'show_welcome' => false,
+            ]);
+
+        $this->assertSame($digitalStoreId, session('store_id'));
+        $this->assertSame('muqtarin-digital', session('store_slug'));
+        $this->assertSame('USD', session('currency'));
+    }
+
     public function test_web_region_switch_endpoint_sets_session_and_cookie(): void
     {
         $response = $this->withSession(['_token' => 'test-csrf-token'])

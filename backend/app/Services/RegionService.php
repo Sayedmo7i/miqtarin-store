@@ -33,11 +33,12 @@ class RegionService
      * Detect the appropriate active StoreRegion for an incoming request.
      * Priority:
      * 1. Explicit API/request header (X-Store-Region)
-     * 2. Persistent cookie (mq_store_region)
-     * 3. Active session (store_region_code)
-     * 4. Authenticated user's preferred_region_code in DB
-     * 5. IP geolocation / CDN country header fallback
-     * 6. Configured default region or first active region
+     * 2. Explicit store query parameter (?store=<slug>)
+     * 3. Persistent cookie (mq_store_region)
+     * 4. Active session (store_region_code)
+     * 5. Authenticated user's preferred_region_code in DB
+     * 6. IP geolocation / CDN country header fallback
+     * 7. Configured default region or first active region
      */
     public function detectRegion(Request $request): StoreRegion
     {
@@ -49,7 +50,12 @@ class RegionService
             return $this->cacheRegion($matched);
         }
 
-        // 2. Persistent cookie
+        // 2. Explicit store slug query parameter (?store=muqtarin-saudi)
+        if ($matched = $this->resolveRegionFromStoreQuery($request, $activeRegions)) {
+            return $this->cacheRegion($matched);
+        }
+
+        // 3. Persistent cookie
         $cookieName = (string) config('features.region_cookie_name', 'mq_store_region');
         $cookieCode = strtoupper(trim((string) $request->cookie($cookieName, '')));
         if ($cookieCode !== '' && ($matched = $this->findRegionInCollection($activeRegions, $cookieCode))) {
@@ -223,6 +229,47 @@ class RegionService
     }
 
     /**
+     * Resolve an active StoreRegion from an explicit `?store=<slug>` query parameter.
+     */
+    public function resolveRegionFromStoreQuery(Request $request, ?Collection $activeRegions = null): ?StoreRegion
+    {
+        $rawSlug = $request->query('store');
+        if (! is_string($rawSlug)) {
+            return null;
+        }
+
+        $storeSlug = trim($rawSlug);
+        if ($storeSlug === '') {
+            return null;
+        }
+
+        try {
+            if (! Schema::hasTable('stores')
+                || ! Schema::hasTable('store_regions')
+                || ! Schema::hasColumn('store_regions', 'store_id')) {
+                return null;
+            }
+
+            $storeId = \App\Models\Store::query()
+                ->where('slug', $storeSlug)
+                ->where('status', 1)
+                ->value('id');
+
+            if (! $storeId) {
+                return null;
+            }
+
+            $regions = $activeRegions ?? $this->getActiveRegions();
+
+            return $regions->first(
+                fn (StoreRegion $region): bool => (int) ($region->store_id ?? 0) === (int) $storeId
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * Whether the visitor has already explicitly selected a region.
      */
     public function hasExplicitSelection(Request $request): bool
@@ -233,6 +280,10 @@ class RegionService
         }
 
         if ($request->hasSession() && $request->session()->get(self::SESSION_EXPLICIT_KEY) === true) {
+            return true;
+        }
+
+        if ($this->resolveRegionFromStoreQuery($request) !== null) {
             return true;
         }
 
