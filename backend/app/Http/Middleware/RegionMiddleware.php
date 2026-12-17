@@ -27,6 +27,8 @@ class RegionMiddleware
             if (!$request->session()->has('currency') || $request->session()->get(RegionService::SESSION_EXPLICIT_KEY)) {
                 $request->session()->put('currency', $region->currency_code);
             }
+
+            $this->regionService->syncStoreSession($region, $request->session());
         }
 
         View::share('currentStoreRegion', $region);

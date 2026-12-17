@@ -187,7 +187,7 @@
  <script src="{{ asset('assets/admin/js/draggable.min.js') }}"></script>
 
  {{-- <script src="{{ asset('assets/admin/custom/custom.js') }}"></script> --}}
- {{-- <script src="https://eshop-pro-dev.eshopweb.store/assets/admin/custom/custom.js?v=152"></script> --}}
+
 
  <script src="{{ asset('assets/admin/custom/custom.js') }}?v={{ filemtime(public_path('assets/admin/custom/custom.js')) }}"></script>
 

@@ -124,6 +124,8 @@ class RegionService
                 $session->put('is_rtl', $isRtl);
                 app()->setLocale($lang);
             }
+
+            $this->syncStoreSession($region, $session);
         } catch (\Throwable $e) {
             // Stateless API requests without session are safe to ignore
         }
@@ -157,6 +159,45 @@ class RegionService
         }
 
         return $region;
+    }
+
+    /**
+     * Synchronize Laravel's active multi-store session keys (`store_id`, `store_slug`,
+     * `store_name`, `store_image`) with the store linked to the given region.
+     */
+    public function syncStoreSession(StoreRegion $region, mixed $session = null): void
+    {
+        $linkedStoreId = (int) ($region->store_id ?? 0);
+        if ($linkedStoreId <= 0) {
+            return;
+        }
+
+        try {
+            $storeSession = $session ?? session();
+            if ((int) $storeSession->get('store_id') === $linkedStoreId && ! empty($storeSession->get('store_slug'))) {
+                return;
+            }
+
+            if (! Schema::hasTable('stores')) {
+                return;
+            }
+
+            $store = \App\Models\Store::where('id', $linkedStoreId)
+                ->where('status', 1)
+                ->first();
+
+            if (! $store) {
+                return;
+            }
+
+            $storeSession->forget(['store_details']);
+            $storeSession->put('store_id', $store->id);
+            $storeSession->put('store_name', $store->name);
+            $storeSession->put('store_image', $store->image);
+            $storeSession->put('store_slug', $store->slug);
+        } catch (\Throwable $e) {
+            // Non-fatal in isolated tests or stateless contexts
+        }
     }
 
     /**

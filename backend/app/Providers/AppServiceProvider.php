@@ -81,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
 
         $data = [];
-        $sqlDumpPath = base_path('eshop_plus.sql');
+        $sqlDumpPath = base_path('muqtarin_schema.sql');
         $installViewPath = resource_path('views/install.blade.php');
 
         $data = ['installViewPath' => $installViewPath, 'sqlDumpPath' => $sqlDumpPath];

@@ -60,7 +60,7 @@ class OrderService
         \Log::info("Mail Debug: Entered placeOrder function", ['for_web' => $for_web, 'user_id' => $data['user_id'] ?? 'N/A']);
         $app_name = app(SettingService::class)->getSettings('system_settings', true);
         $app_name = json_decode($app_name, true);
-        $app_name = isset($app_name['app_name']) && !empty($app_name['app_name']) ? $app_name['app_name'] : 'Eshop Plus';
+        $app_name = isset($app_name['app_name']) && !empty($app_name['app_name']) ? $app_name['app_name'] : 'MUQTARIN Store';
 
         // dd($data['affiliate_data']);
         $store_id = isset($data['store_id']) && !empty($data['store_id']) ? $data['store_id'] : '';
@@ -3383,7 +3383,7 @@ class OrderService
 
             $settings = app(SettingService::class)->getSettings('system_settings', true);
             $settings = json_decode($settings, true);
-            $app_name = isset($settings['app_name']) && !empty($settings['app_name']) ? $settings['app_name'] : 'Eshop Plus';
+            $app_name = isset($settings['app_name']) && !empty($settings['app_name']) ? $settings['app_name'] : 'MUQTARIN Store';
 
             $invoiceUrl = url("/admin/orders/generat_app_invoice_PDF/$order_id/$userId/1");
             \Log::info("Mail Debug: Attempting to fetch PDF from URL: $invoiceUrl");

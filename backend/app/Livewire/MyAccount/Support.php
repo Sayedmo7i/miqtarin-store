@@ -130,7 +130,7 @@ class Support extends Component
         $offset = request()->input('offset', 0);
         $limit = request()->input('limit', 10);
 
-        $data = config('eshop_pro.type');
+        $data = config('muqtarin.type');
         $multipleWhere = [];
         $where = [];
         if (!empty($search)) {
@@ -360,7 +360,7 @@ class Support extends Component
         $last_insert_id = $ticket_messages->id;
 
         if ($response) {
-            $type = config('eshop_pro.type');
+            $type = config('muqtarin.type');
             $result = $this->getMessages($ticket_id, $user_id, "", "", "1", "id", "DESC", $type, $last_insert_id);
             return response()->json([
                 'error' => false,

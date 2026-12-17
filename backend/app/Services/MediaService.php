@@ -12,7 +12,7 @@ class MediaService
 {
     public function findMediaType($extenstion)
     {
-        $mediaTypes = config('eshop_pro.type');
+        $mediaTypes = config('muqtarin.type');
 
         foreach ($mediaTypes as $mainType => $mediaType) {
             if (in_array(strtolower($extenstion), $mediaType['types'])) {

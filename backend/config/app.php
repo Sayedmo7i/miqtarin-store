@@ -16,7 +16,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'eZeeMart'),
+    'name' => env('APP_NAME', 'MUQTARIN Store'),
 
     /*
     |--------------------------------------------------------------------------

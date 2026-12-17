@@ -1,33 +1,30 @@
-# Mo7i Store (eShop Plus Multi-Vendor)
+# MUQTARIN Store (مقترن ستور)
 
-مشروع متجر إلكتروني متعدد التجار والتطبيقات (eShop Plus v1.1.2).
+منصة تجارة إلكترونية متعددة المتاجر والتجار لمصر والسعودية والمنتجات الرقمية.
 
 ---
 
 ## 📁 هيكلية المشروع (Project Structure)
 
 ```
-mo7i-store/
-├── backend/                  # مشروع Laravel الكامل (يشمل: لوحة تحكم الإدارة + متجر الويب + واجهات API للتطبيقات)
-│   ├── app/                  # النماذج والمتحكمات (Controllers, Models, APIs)
+miqtarin-store/
+├── backend/                  # مشروع Laravel الكامل (لوحة التحكم + متجر الويب + واجهات API)
+│   ├── app/                  # النماذج والمتحكمات والخدمات (Controllers, Models, Services, APIs)
 │   ├── routes/               # مسارات الويب و API
-│   ├── resources/            # واجهات Blade و JavaScript/React
-│   ├── public/               # الملفات العامة (Assets, CSS, JS)
-│   ├── vendor/               # حزم Composer
-│   ├── node_modules/         # حزم NPM
-│   └── .env                  # إعدادات البيئة وقاعدة البيانات
+│   ├── resources/            # واجهات Blade وملفات الترجمة AR/EN
+│   ├── public/               # الملفات العامة (هوية مقترن، صور الأقسام، CSS/JS)
+│   └── .env.example          # قالب إعدادات البيئة للإنتاج
 │
 ├── mobile-apps/              # تطبيقات الهواتف الذكية (Flutter)
 │   ├── customer/             # تطبيق العملاء (Flutter Customer App)
-│   ├── seller/               # تطبيق البائعين / التجار (Flutter Seller App)
-│   └── deliveryboy/          # تطبيق مندوب التوصيل (Flutter Delivery Boy App)
+│   ├── seller/               # تطبيق التجار / البائعين (Flutter Seller App)
+│   └── deliveryboy/          # تطبيق مناديب التوصيل (Flutter Delivery Boy App)
 │
 ├── database/                 # قاعدة البيانات
-│   └── eshop_plus.sql        # ملف قاعدة البيانات الأصلي الجاهز للاستيراد
+│   └── muqtarin_schema.sql   # مخطط قاعدة البيانات الأساسي الجاهز للاستيراد
 │
-└── docs/                     # التوثيق والكتالوجات
-    ├── Eshop Plus Documentation/ # دليل التثبيت والاستخدام الكامل (HTML/Assets)
-    └── changeLog_1.1.2.pdf       # سجل التحديثات للإصدار 1.1.2
+└── docs/                     # التوثيق الفني وخطط النشر
+    └── DEPLOYMENT.md         # دليل التشغيل الأول والنشر التلقائي (CD)
 ```
 
 ---

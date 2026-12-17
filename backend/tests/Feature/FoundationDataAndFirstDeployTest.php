@@ -158,11 +158,15 @@ class FoundationDataAndFirstDeployTest extends TestCase
 
         $regionsMigration = require database_path('migrations/2026_12_07_000001_create_store_regions_table.php');
         $regionsMigration->up();
+        $regionStoreMigration = require database_path('migrations/2026_12_08_000001_add_store_id_to_store_regions_table.php');
+        $regionStoreMigration->up();
 
         DB::table('stores')->insert([
             'id' => 1,
             'name' => json_encode(['en' => 'MUQTARIN Store', 'ar' => 'مقترن ستور'], JSON_UNESCAPED_UNICODE),
+            'slug' => 'muqtarin-store',
             'is_default_store' => 1,
+            'status' => 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -247,11 +251,27 @@ class FoundationDataAndFirstDeployTest extends TestCase
     {
         (new DatabaseSeeder())->run();
 
+        $this->assertSame(3, DB::table('stores')->count());
         $this->assertSame(3, DB::table('store_regions')->count());
         $this->assertSame(27 + count(SaudiGeographySeeder::cities()), DB::table('cities')->count());
         $this->assertSame(11, DB::table('zones')->count());
         $this->assertSame(6, DB::table('pickup_locations')->count());
-        $this->assertSame(94, DB::table('categories')->count());
+
+        $egyptStore = DB::table('stores')->where('slug', 'muqtarin-egypt')->first();
+        $saudiStore = DB::table('stores')->where('slug', 'muqtarin-saudi')->first();
+        $digitalStore = DB::table('stores')->where('slug', 'muqtarin-digital')->first();
+
+        $this->assertNotNull($egyptStore);
+        $this->assertNotNull($saudiStore);
+        $this->assertNotNull($digitalStore);
+
+        $this->assertSame((int) $egyptStore->id, (int) DB::table('store_regions')->where('country_code', 'EG')->value('store_id'));
+        $this->assertSame((int) $saudiStore->id, (int) DB::table('store_regions')->where('country_code', 'SA')->value('store_id'));
+        $this->assertSame((int) $digitalStore->id, (int) DB::table('store_regions')->where('country_code', 'DIGITAL')->value('store_id'));
+
+        $this->assertSame(94, DB::table('categories')->where('store_id', $egyptStore->id)->count());
+        $this->assertSame(94, DB::table('categories')->where('store_id', $saudiStore->id)->count());
+        $this->assertGreaterThanOrEqual(10, DB::table('categories')->where('store_id', $digitalStore->id)->count());
     }
 
     public function test_first_deploy_defaults_disable_demo_mode_and_bypass_external_license(): void
@@ -331,7 +351,7 @@ class FoundationDataAndFirstDeployTest extends TestCase
     public function test_default_store_bootstrap_seeder_prepares_store_languages_currencies_and_branding(): void
     {
         DB::table('stores')->truncate();
-        session()->forget(['store_id', 'store_details']);
+        session()->forget(['store_id', 'store_slug', 'store_details']);
 
         DB::table('languages')->insert([
             'language' => 'English',
@@ -356,6 +376,7 @@ class FoundationDataAndFirstDeployTest extends TestCase
                     'system_timezone' => 'Asia/Kolkata',
                     'tax_name' => 'GST',
                     'logo' => '/media/web-logo-1736311270_9133.svg',
+                    'deep_link_scheme' => 'eshop',
                 ]),
             ],
             [
@@ -363,6 +384,18 @@ class FoundationDataAndFirstDeployTest extends TestCase
                 'value' => json_encode([
                     'site_title' => 'eZeemartsssssssssssss',
                     'address' => 'Time Square Empire, Bhuj, Kutch, Gujarat - 370001',
+                ]),
+            ],
+            [
+                'variable' => 'terms_and_conditions',
+                'value' => json_encode([
+                    'terms_and_conditions' => '<p>ezeemart.eshopweb.store reserved with eshop</p>',
+                ]),
+            ],
+            [
+                'variable' => 'firebase_settings',
+                'value' => json_encode([
+                    'storageBucket' => 'ezeemart-3e0b9.firebasestorage.app',
                 ]),
             ],
         ]);
@@ -374,11 +407,23 @@ class FoundationDataAndFirstDeployTest extends TestCase
         $seeder->run();
         $seeder->run(); // idempotent
 
-        $this->assertSame(1, DB::table('stores')->count());
-        $store = DB::table('stores')->first();
-        $this->assertSame('muqtarin-store', $store->slug);
-        $this->assertSame(1, (int) $store->is_default_store);
-        $this->assertSame(1, (int) $store->status);
+        $this->assertSame(3, DB::table('stores')->count());
+        $slugs = DB::table('stores')->orderBy('id')->pluck('slug')->all();
+        $this->assertSame(['muqtarin-egypt', 'muqtarin-saudi', 'muqtarin-digital'], $slugs);
+
+        $egyptStore = DB::table('stores')->where('slug', 'muqtarin-egypt')->first();
+        $saudiStore = DB::table('stores')->where('slug', 'muqtarin-saudi')->first();
+        $this->assertSame(1, (int) $egyptStore->is_default_store);
+        $this->assertSame(1, (int) $egyptStore->status);
+
+        // Link regions and verify RegionService switches session store_id + slug alongside currency
+        (new \Database\Seeders\StoreRegionSeeder())->run();
+        $regionService = app(\App\Services\RegionService::class);
+        $saRegion = $regionService->setRegion('SA');
+        $this->assertNotNull($saRegion);
+        $this->assertSame((int) $saudiStore->id, (int) session('store_id'));
+        $this->assertSame('muqtarin-saudi', session('store_slug'));
+        $this->assertSame('SAR', session('currency'));
 
         $settings = app(StoreService::class)->getStoreSettings();
         $this->assertIsArray($settings);
@@ -401,9 +446,21 @@ class FoundationDataAndFirstDeployTest extends TestCase
         $this->assertSame('Africa/Cairo', $sys['system_timezone']);
         $this->assertSame('VAT', $sys['tax_name']);
         $this->assertSame('assets/brand/logo.svg', $sys['logo']);
+        $this->assertSame('muqtarin', $sys['deep_link_scheme']);
 
         $web = json_decode((string) DB::table('settings')->where('variable', 'web_settings')->value('value'), true);
         $this->assertSame('MUQTARIN Store', $web['site_title']);
         $this->assertStringNotContainsString('Gujarat', $web['address']);
+
+        $terms = json_decode((string) DB::table('settings')->where('variable', 'terms_and_conditions')->value('value'), true);
+        $this->assertStringNotContainsString('eshop', strtolower((string) $terms['terms_and_conditions']));
+        $this->assertStringContainsString('MUQTARIN', (string) $terms['terms_and_conditions']);
+
+        $fb = json_decode((string) DB::table('settings')->where('variable', 'firebase_settings')->value('value'), true);
+        $this->assertSame('', $fb['storageBucket']);
+
+        // Renamed config/muqtarin.php works and config/eshop_pro.php is gone
+        $this->assertIsArray(config('muqtarin.type'));
+        $this->assertFileDoesNotExist(config_path('eshop_pro.php'));
     }
 }

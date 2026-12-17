@@ -1,25 +1,25 @@
 <?php
 return [
-    'name' => 'Eshop Plus',
-    'short_name' => 'Eshop Plus',
+    'name' => 'MUQTARIN Store',
+    'short_name' => 'MUQTARIN',
     'start_url' => '/',
-    'background_color' => '#b52046',
-    'description' => 'Eshop Plus',
+    'background_color' => '#0F4C3A',
+    'description' => 'MUQTARIN Store — Multi-Vendor Marketplace',
     'display' =>  'fullscreen',
-    'theme_color' =>  '#b52046',
+    'theme_color' =>  '#0F4C3A',
     'icons' => [
         [
-            'src' => 'assets/img/default_full_logo.png',
+            'src' => 'assets/brand/icon.jpg',
             'sizes' => '512x512',
-            'type' =>  'image/png',
+            'type' =>  'image/jpeg',
             'purpose' =>  'any maskable'
         ]
     ],
     'splash' => [
         [
-            'src' => 'assets/img/default_full_logo.png',
+            'src' => 'assets/brand/logo.jpg',
             'sizes' => '512x512',
-            'type' =>  'image/png',
+            'type' =>  'image/jpeg',
             'purpose' =>  'any maskable'
         ]
     ]

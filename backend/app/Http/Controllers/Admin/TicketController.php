@@ -230,7 +230,7 @@ class TicketController extends Controller
         $order = request()->input('order', 'DESC');
         $msgId = request()->input('msg_id', '');
 
-        $data = config('eshop_pro.type');
+        $data = config('muqtarin.type');
 
         $query = TicketMessage::with(['ticket', 'user']);
 
@@ -547,7 +547,7 @@ class TicketController extends Controller
                 app(FirebaseNotificationService::class)->sendNotification('', $registrationIDs_chunks, $fcmMsg);
             }
 
-            $type = config('eshop_pro.type');
+            $type = config('muqtarin.type');
             $result = $this->getMessages();
 
             return response()->json([

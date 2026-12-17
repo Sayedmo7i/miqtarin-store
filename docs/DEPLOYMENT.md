@@ -2,7 +2,7 @@
 
 ## 1. One-Command First-Deploy Bootstrap
 
-After configuring `backend/.env` and importing the base schema (`database/eshop_plus.sql`) plus Laravel migrations (`php artisan migrate --force`), run:
+After configuring `backend/.env` and importing the base schema (`database/muqtarin_schema.sql`) plus Laravel migrations (`php artisan migrate --force`), run:
 
 ```bash
 cd backend

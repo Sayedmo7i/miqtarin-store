@@ -17,7 +17,7 @@ $iosLink =
     ($system_settings['app_store_link_for_customer_app'] ?? 'https://apps.apple.com/app/muqtarin-store');
 
 $androidPackage = $system_settings['android_package_name'] ?? 'com.muqtarin.store';
-if (in_array($androidPackage, ['com.eshop', 'com.muqtarin.store'], true) && preg_match('/id=([^&]+)/', $androidLink, $matches)) {
+if ($androidPackage === 'com.muqtarin.store' && preg_match('/id=([^&]+)/', $androidLink, $matches)) {
     $androidPackage = $matches[1];
 }
 
