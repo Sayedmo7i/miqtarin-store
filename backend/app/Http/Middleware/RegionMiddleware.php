@@ -16,7 +16,14 @@ class RegionMiddleware
 
     public function handle(Request $request, Closure $next): Response
     {
-        $region = $this->regionService->detectRegion($request);
+        $headerCode = strtoupper(trim((string) $request->header('X-Store-Region', '')));
+        $queryRegion = $headerCode === '' ? $this->regionService->resolveRegionFromStoreQuery($request) : null;
+
+        if ($queryRegion !== null) {
+            $region = $this->regionService->setRegion($queryRegion->country_code, $request, false) ?? $queryRegion;
+        } else {
+            $region = $this->regionService->detectRegion($request);
+        }
 
         $request->attributes->set('store_region', $region);
 
@@ -37,7 +44,8 @@ class RegionMiddleware
 
         /** @var Response $response */
         $response = $next($request);
-        $response->headers->set('X-Store-Region', (string) $region->country_code);
+        $finalRegion = $this->regionService->getCurrentRegion();
+        $response->headers->set('X-Store-Region', (string) ($finalRegion->country_code ?: $region->country_code));
 
         return $response;
     }
